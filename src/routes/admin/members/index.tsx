@@ -168,7 +168,7 @@ export default function MembersList() {
               <Button
                 variant="outline"
                 class="h-11 gap-2 rounded-full px-5"
-                onClick={() => void exportCsv()}
+                onClick={() => exportCsv()}
               >
                 <Icon name="download" class="size-4" /> Export CSV
               </Button>

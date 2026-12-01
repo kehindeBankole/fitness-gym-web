@@ -141,10 +141,11 @@ export default function ManualCheckIn() {
                   </Button>
                   <Button
                     class={bigButton}
-                    disabled={!reason() || busy()}
+                    disabled={!reason()}
+                    loading={busy()}
                     onClick={() => void submit()}
                   >
-                    {busy() ? 'Checking in…' : 'Check in'}
+                    Check in
                   </Button>
                 </div>
               </Panel>

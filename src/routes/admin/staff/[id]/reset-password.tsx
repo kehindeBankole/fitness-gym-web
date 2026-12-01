@@ -43,7 +43,7 @@ function ResetPasswordPage() {
                     </p>
                     <Button
                       class={bigButton + ' mt-6 sm:w-full'}
-                      disabled={busy()}
+                      loading={busy()}
                       onClick={async () => {
                         setBusy(true);
                         try {
@@ -55,7 +55,7 @@ function ResetPasswordPage() {
                         }
                       }}
                     >
-                      {busy() ? 'Resetting…' : 'Reset password'}
+                      Reset password
                     </Button>
                   </Panel>
                 </>

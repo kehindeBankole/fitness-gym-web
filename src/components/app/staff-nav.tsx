@@ -20,7 +20,7 @@ export function AccountCard() {
         <p class="truncate text-sm font-semibold">{me()?.user.email}</p>
         <p class="text-xs text-muted-foreground capitalize">{me()?.user.role}</p>
       </div>
-      <Button variant="ghost" size="icon-lg" aria-label="Log out" onClick={() => void signOut()}>
+      <Button variant="ghost" size="icon-lg" aria-label="Log out" onClick={() => signOut()}>
         <Icon name="logOut" />
       </Button>
     </div>

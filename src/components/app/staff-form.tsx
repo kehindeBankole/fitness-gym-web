@@ -107,8 +107,8 @@ export function StaffForm(props: {
           </p>
         </Show>
         <Show when={!sheet()}>
-          <Button type="submit" class={bigButton} disabled={busy()}>
-            {busy() ? 'Creating…' : 'Create account'}
+          <Button type="submit" class={bigButton} loading={busy()}>
+            Create account
           </Button>
         </Show>
       </div>
@@ -122,8 +122,8 @@ export function StaffForm(props: {
           >
             Cancel
           </Button>
-          <Button type="submit" class="h-12 rounded-full px-6" disabled={busy()}>
-            {busy() ? 'Creating…' : 'Create account'}
+          <Button type="submit" class="h-12 rounded-full px-6" loading={busy()}>
+            Create account
           </Button>
         </div>
       </Show>

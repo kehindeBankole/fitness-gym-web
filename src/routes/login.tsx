@@ -131,8 +131,8 @@ export default function Login() {
             {error()}
           </p>
         </Show>
-        <Button type="submit" class={bigButton + ' mt-2 sm:w-full'} disabled={busy()}>
-          {busy() ? 'Logging in…' : 'Log in'}
+        <Button type="submit" class={bigButton + ' mt-2 sm:w-full'} loading={busy()}>
+          Log in
         </Button>
       </form>
       <Show when={SURFACE !== 'admin'}>

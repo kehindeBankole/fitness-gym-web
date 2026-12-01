@@ -139,9 +139,9 @@ function Footer(props: {
           type="submit"
           variant={props.destructive ? 'destructive' : 'default'}
           class="h-12 rounded-full px-6"
-          disabled={props.busy}
+          loading={props.busy}
         >
-          {props.busy ? 'Saving…' : props.label}
+          {props.label}
         </Button>
       </DialogFooter>
     </>

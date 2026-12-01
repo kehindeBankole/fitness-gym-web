@@ -255,7 +255,8 @@ function LocationPanel(props: { gym: Gym; onSaved: () => void }) {
         </div>
         <Button
           class="mt-5 h-12 w-full rounded-full"
-          disabled={saving() || lat() == null || lng() == null}
+          disabled={lat() == null || lng() == null}
+          loading={saving()}
           onClick={async () => {
             const la = lat();
             const ln = lng();
@@ -272,7 +273,7 @@ function LocationPanel(props: { gym: Gym; onSaved: () => void }) {
             }
           }}
         >
-          {saving() ? 'Saving…' : 'Save location'}
+          Save location
         </Button>
       </Panel>
     </div>

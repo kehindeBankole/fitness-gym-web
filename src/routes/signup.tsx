@@ -154,8 +154,8 @@ export default function Signup() {
             {error()}
           </p>
         </Show>
-        <Button type="submit" class={bigButton + ' mt-2 sm:w-full'} disabled={busy()}>
-          {busy() ? 'Creating account…' : 'Create account'}
+        <Button type="submit" class={bigButton + ' mt-2 sm:w-full'} loading={busy()}>
+          Create account
         </Button>
       </form>
       <p class="mt-6 text-center text-sm text-muted-foreground">

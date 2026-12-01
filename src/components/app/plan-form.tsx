@@ -14,6 +14,7 @@ export function PlanForm(props: {
   onSaved: () => void;
 }) {
   const [error, setError] = createSignal<string | null>(null);
+  const [busy, setBusy] = createSignal(false);
   const p = () => props.plan;
   const v = createFormErrors({
     name: [(x) => (x.trim() ? null : 'Enter a plan name.')],
@@ -37,6 +38,7 @@ export function PlanForm(props: {
         e.preventDefault();
         if (!v.validate(e.currentTarget)) return;
         const f = new FormData(e.currentTarget);
+        setBusy(true);
         try {
           await savePlan({
             id: p()?.id,
@@ -53,6 +55,8 @@ export function PlanForm(props: {
           props.onSaved();
         } catch (err) {
           setError(errorMessage(err));
+        } finally {
+          setBusy(false);
         }
       }}
     >
@@ -145,7 +149,7 @@ export function PlanForm(props: {
         >
           Cancel
         </Button>
-        <Button type="submit" class="h-12 rounded-full px-6">
+        <Button type="submit" class="h-12 rounded-full px-6" loading={busy()}>
           Save plan
         </Button>
       </div>

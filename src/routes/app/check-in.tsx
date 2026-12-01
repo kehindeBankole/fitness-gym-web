@@ -101,7 +101,7 @@ export default function CheckIn() {
               icon="mapPin"
               headline="Turn on location"
               message="We only use your location to confirm you're at the gym entrance. We don't track you."
-              primary={{ label: 'Allow location', onClick: () => void run(st().code) }}
+              primary={{ label: 'Allow location', onClick: () => run(st().code) }}
               secondary={{ label: 'Ask staff to check me in', onClick: askStaff }}
             />
           )}

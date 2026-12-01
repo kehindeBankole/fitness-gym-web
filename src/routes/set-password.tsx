@@ -127,15 +127,15 @@ export default function SetPassword() {
                 {error()}
               </p>
             </Show>
-            <Button type="submit" class={bigButton + ' mt-2 sm:w-full'} disabled={busy()}>
-              {busy() ? 'Saving…' : 'Save and continue'}
+            <Button type="submit" class={bigButton + ' mt-2 sm:w-full'} loading={busy()}>
+              Save and continue
             </Button>
           </form>
           <p class="mt-6 text-center text-sm text-muted-foreground">
             Not you?{' '}
             <button
               class="font-semibold text-foreground underline underline-offset-4"
-              onClick={() => void signOut()}
+              onClick={() => signOut()}
             >
               Log out
             </button>

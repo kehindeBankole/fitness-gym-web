@@ -101,7 +101,7 @@ export default function Profile() {
                 <button
                   type="button"
                   class="flex h-14 w-full items-center gap-3 px-5 text-left font-medium hover:bg-secondary/40"
-                  onClick={() => void signOut()}
+                  onClick={() => signOut()}
                 >
                   <Icon name="logOut" class="size-5 text-muted-foreground" />
                   <span class="flex-1">Log out</span>
@@ -232,8 +232,8 @@ function DetailsForm() {
         optional
         value={m()?.emergencyContactPhone ?? ''}
       />
-      <Button type="submit" class={bigButton} disabled={saving()}>
-        {saving() ? 'Saving…' : 'Save details'}
+      <Button type="submit" class={bigButton} loading={saving()}>
+        Save details
       </Button>
     </form>
   );

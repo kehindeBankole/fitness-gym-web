@@ -9,15 +9,24 @@ type BarcodeDetectorLike = {
 declare const BarcodeDetector:
   (new (opts: { formats: string[] }) => BarcodeDetectorLike) | undefined;
 
+const NO_CAMERA =
+  'Camera unavailable. Allow camera access, or scan the door QR with your phone camera.';
+const NO_PICTURE = "The camera didn't start. Try again, or scan the door QR with your phone camera.";
+
 type QrScannerProps = { onCode: (code: string) => void; onClose: () => void };
 
 export function QrScanner(props: QrScannerProps) {
   let video!: HTMLVideoElement;
   const [error, setError] = createSignal<string | null>(null);
 
-  onSettled(() => {
+  let stopCurrent = () => {};
+
+  function start() {
+    stopCurrent();
+    setError(null);
     let stopped = false;
     let stop = () => {};
+    let watchdog: ReturnType<typeof setTimeout> | undefined;
     const found = (text: string) => {
       const code = extractDoorCode(text);
       if (code && !stopped) {
@@ -26,6 +35,23 @@ export function QrScanner(props: QrScannerProps) {
         props.onCode(code);
       }
     };
+    const fail = (message: string) => {
+      if (stopped) return;
+      stopped = true;
+      stop();
+      setError(message);
+    };
+
+    video.muted = true;
+    video.playsInline = true;
+
+    const armWatchdog = () => {
+      clearTimeout(watchdog);
+      watchdog = setTimeout(() => {
+        if (video.videoWidth === 0) fail(NO_PICTURE);
+      }, 4000);
+    };
+    video.addEventListener('loadstart', armWatchdog);
 
     (async () => {
       try {
@@ -33,10 +59,13 @@ export function QrScanner(props: QrScannerProps) {
           const stream = await navigator.mediaDevices.getUserMedia({
             video: { facingMode: 'environment' },
           });
+          stop = () => stream.getTracks().forEach((t) => t.stop());
+          if (stopped) return stop();
           video.srcObject = stream;
-          await video.play();
+          void video.play().catch(() => undefined);
           const detector = new BarcodeDetector({ formats: ['qr_code'] });
           const timer = setInterval(async () => {
+            if (video.readyState < 2) return;
             const codes = await detector.detect(video).catch(() => []);
             for (const c of codes) found(c.rawValue);
           }, 200);
@@ -54,19 +83,25 @@ export function QrScanner(props: QrScannerProps) {
             },
           );
           stop = () => controls.stop();
+          if (stopped) return stop();
+          if (video.paused) void video.play().catch(() => undefined);
         }
-        if (stopped) stop();
       } catch {
-        setError(
-          'Camera unavailable. Allow camera access, or scan the door QR with your phone camera.',
-        );
+        fail(NO_CAMERA);
       }
     })();
 
-    return () => {
+    stopCurrent = () => {
       stopped = true;
+      clearTimeout(watchdog);
+      video.removeEventListener('loadstart', armWatchdog);
       stop();
     };
+  }
+
+  onSettled(() => {
+    start();
+    return () => stopCurrent();
   });
 
   return (
@@ -87,6 +122,7 @@ export function QrScanner(props: QrScannerProps) {
         <video
           ref={video}
           class="absolute inset-0 size-full object-cover"
+          autoplay
           muted
           playsinline
           aria-label="Camera view for scanning the door QR code"
@@ -103,6 +139,13 @@ export function QrScanner(props: QrScannerProps) {
           <p role="alert" class="text-white">
             {error()}
           </p>
+          <Button
+            variant="outline"
+            class="mt-4 h-12 rounded-full border-white/30 bg-transparent px-6 text-white hover:bg-white/10 hover:text-white"
+            onClick={() => start()}
+          >
+            Try again
+          </Button>
         </Show>
       </div>
     </div>

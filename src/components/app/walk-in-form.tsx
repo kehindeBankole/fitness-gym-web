@@ -140,8 +140,8 @@ export function WalkInForm(props: WalkInFormProps) {
           </p>
         </Show>
         <Show when={!sheet()}>
-          <Button type="submit" class={bigButton} disabled={busy()}>
-            {busy() ? 'Registering…' : 'Register member'}
+          <Button type="submit" class={bigButton} loading={busy()}>
+            Register member
           </Button>
         </Show>
       </div>
@@ -155,8 +155,8 @@ export function WalkInForm(props: WalkInFormProps) {
           >
             Cancel
           </Button>
-          <Button type="submit" class="h-12 rounded-full px-6" disabled={busy()}>
-            {busy() ? 'Registering…' : 'Register member'}
+          <Button type="submit" class="h-12 rounded-full px-6" loading={busy()}>
+            Register member
           </Button>
         </div>
       </Show>

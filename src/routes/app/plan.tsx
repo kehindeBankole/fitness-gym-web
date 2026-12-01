@@ -81,10 +81,11 @@ export default function ChoosePlan() {
           </div>
           <Button
             class={bigButton + ' mt-6 sm:w-full'}
-            disabled={!picked() || busy()}
+            disabled={!picked()}
+            loading={busy()}
             onClick={() => void submit()}
           >
-            {busy() ? 'Sending…' : 'Send to the gym'}
+            Send to the gym
           </Button>
         </Show>
       </Loading>

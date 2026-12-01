@@ -189,7 +189,7 @@ function Editor(props: { initial: Announcement | null }) {
                 <Button
                   class="h-12 w-full rounded-full"
                   disabled={busy()}
-                  onClick={() => void save('published')}
+                  onClick={() => save('published')}
                 >
                   Save changes
                 </Button>
@@ -232,7 +232,7 @@ function Editor(props: { initial: Announcement | null }) {
                 <Button
                   class="h-12 rounded-full"
                   disabled={busy()}
-                  onClick={() => void save(when() === 'now' ? 'published' : 'scheduled')}
+                  onClick={() => save(when() === 'now' ? 'published' : 'scheduled')}
                 >
                   {when() === 'now' ? 'Publish now' : 'Schedule post'}
                 </Button>
@@ -240,7 +240,7 @@ function Editor(props: { initial: Announcement | null }) {
                   variant="outline"
                   class="h-12 rounded-full"
                   disabled={busy()}
-                  onClick={() => void save('draft')}
+                  onClick={() => save('draft')}
                 >
                   Save draft
                 </Button>

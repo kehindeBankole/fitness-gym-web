@@ -21,7 +21,7 @@ export function StatusScreen(props: {
   icon: IconName;
   headline: string;
   message: JSX.Element;
-  primary?: { label: string; onClick: () => void; disabled?: boolean };
+  primary?: { label: string; onClick: () => unknown; disabled?: boolean };
   secondary?: { label: string; onClick: () => void };
   children?: JSX.Element;
 }) {

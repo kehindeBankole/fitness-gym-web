@@ -207,16 +207,16 @@ function StaffPage() {
                   <Button
                     variant={c().kind === 'remove' ? 'destructive' : 'default'}
                     class="h-12 rounded-full px-6"
-                    onClick={() => {
+                    onClick={async () => {
                       const { kind, staff: s } = c();
-                      setConfirm(null);
-                      void run(
+                      await run(
                         () =>
                           kind === 'admin' ? setStaffRole(s.id, 'admin') : deactivateStaff(s.id),
                         kind === 'admin'
                           ? `${s.firstName} is now an admin`
                           : `${s.firstName}'s access is removed`,
                       );
+                      setConfirm(null);
                     }}
                   >
                     {c().kind === 'admin' ? 'Make admin' : 'Remove access'}

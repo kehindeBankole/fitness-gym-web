@@ -40,7 +40,7 @@ export function OneTimePassword(props: {
         <Button
           variant="outline"
           class="mx-auto h-11 gap-2 rounded-full px-5"
-          onClick={() => void copy()}
+          onClick={() => copy()}
         >
           <Icon name={copied() ? 'check' : 'copy'} class="size-4" />
           <span aria-live="polite">{copied() ? 'Copied' : 'Copy'}</span>

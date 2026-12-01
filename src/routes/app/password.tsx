@@ -90,8 +90,8 @@ export default function ChangePassword() {
               {error()}
             </p>
           </Show>
-          <Button type="submit" class={bigButton + ' sm:w-full'} disabled={busy()}>
-            {busy() ? 'Saving…' : 'Change password'}
+          <Button type="submit" class={bigButton + ' sm:w-full'} loading={busy()}>
+            Change password
           </Button>
         </form>
       </Panel>

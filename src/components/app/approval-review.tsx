@@ -188,8 +188,8 @@ function ReviewForm(props: { member: Member; plans: Plan[]; onDone: () => void }
           >
             Reject
           </Button>
-          <Button type="submit" class="h-12 flex-1 rounded-full" disabled={busy()}>
-            {busy() ? 'Approving…' : 'Approve'}
+          <Button type="submit" class="h-12 flex-1 rounded-full" loading={busy()}>
+            Approve
           </Button>
         </div>
       </form>
@@ -219,6 +219,7 @@ function RejectDialog(props: {
   onReject: (reason: string) => Promise<void>;
 }) {
   const [reason, setReason] = createSignal('');
+  const [busy, setBusy] = createSignal(false);
   return (
     <Dialog open={props.open} onOpenChange={(o) => props.onOpenChange(o)}>
       <DialogContent>
@@ -226,7 +227,9 @@ function RejectDialog(props: {
           class="grid gap-4"
           onSubmit={(e) => {
             e.preventDefault();
-            void props.onReject(reason().trim());
+            if (busy()) return;
+            setBusy(true);
+            void props.onReject(reason().trim()).finally(() => setBusy(false));
           }}
         >
           <DialogHeader>
@@ -258,6 +261,7 @@ function RejectDialog(props: {
               variant="destructive"
               class="h-12 rounded-full px-6"
               disabled={!reason().trim()}
+              loading={busy()}
             >
               Reject request
             </Button>

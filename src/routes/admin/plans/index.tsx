@@ -113,7 +113,7 @@ function PlansPage() {
                     <Button
                       variant="ghost"
                       class="h-10 flex-1 rounded-full"
-                      onClick={() => void setActive(p, !p.isActive)}
+                      onClick={() => setActive(p, !p.isActive)}
                     >
                       {p.isActive ? 'Archive' : 'Restore'}
                     </Button>

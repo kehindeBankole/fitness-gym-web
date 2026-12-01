@@ -19,7 +19,7 @@ import { PHOTO_ACCEPT, photoErrorText } from '~/components/app/photo-picker';
 import { ApiError } from '~/lib/api';
 import { parentHref } from '~/lib/back';
 import { addNote, getMember, listNotes, uploadMemberPhoto } from '~/lib/data';
-import { formatDate, formatDateTime, formatMoney } from '~/lib/format';
+import { errorMessage, formatDate, formatDateTime, formatMoney } from '~/lib/format';
 import { pageTitle } from '~/lib/gym';
 import { me } from '~/lib/session';
 
@@ -29,6 +29,7 @@ export default function MemberDetailPage() {
   const notes = createMemo(() => listNotes(params.id));
   const [action, setAction] = createSignal<MembershipAction | null>(null);
   const [note, setNote] = createSignal('');
+  const [savingNote, setSavingNote] = createSignal(false);
   const isAdmin = () => me()?.user.role === 'admin';
 
   async function changePhoto(file: File) {
@@ -42,11 +43,18 @@ export default function MemberDetailPage() {
   }
 
   async function saveNote() {
-    if (!note().trim()) return;
-    await addNote(params.id, note().trim());
-    setNote('');
-    refresh(notes);
-    toast.success('Note added');
+    if (!note().trim() || savingNote()) return;
+    setSavingNote(true);
+    try {
+      await addNote(params.id, note().trim());
+      setNote('');
+      refresh(notes);
+      toast.success('Note added');
+    } catch (err) {
+      toast.error(errorMessage(err));
+    } finally {
+      setSavingNote(false);
+    }
   }
 
   return (
@@ -252,6 +260,7 @@ export default function MemberDetailPage() {
                   type="submit"
                   class="h-11 justify-self-end rounded-full px-5"
                   disabled={!note().trim()}
+                  loading={savingNote()}
                 >
                   Add note
                 </Button>

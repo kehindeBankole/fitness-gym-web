@@ -1,10 +1,10 @@
-import { dynamic, type ComponentProps, type ValidComponent } from "@solidjs/web"
+import { dynamic, type ComponentProps, type JSX, type ValidComponent } from "@solidjs/web"
 import { cva, type VariantProps } from "class-variance-authority"
-import { isStatic, omit } from "solid-js"
+import { createSignal, isStatic, omit, Show } from "solid-js"
 
 import { cn } from "~/lib/utils"
 const buttonVariants = cva(
-  "group/button rounded-lg border border-transparent bg-clip-padding text-sm font-medium focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg:not([class*='size-'])]:size-4 inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-all outline-none select-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+  "group/button rounded-lg border border-transparent bg-clip-padding text-sm font-medium focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg:not([class*='size-'])]:size-4 inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-all outline-none select-none disabled:pointer-events-none disabled:opacity-50 aria-busy:disabled:opacity-100 relative [&_svg]:pointer-events-none [&_svg]:shrink-0",
   {
     variants: {
       variant: {
@@ -39,13 +39,26 @@ type ButtonProps<T extends ValidComponent = "button"> = Omit<
   VariantProps<typeof buttonVariants> & {
     as?: T
     class?: string
+    loading?: boolean
   }
 
 function Button<T extends ValidComponent = "button">(props: ButtonProps<T>) {
   const Comp = dynamic<ValidComponent>(() => props.as ?? "button", {
     static: isStatic(props, "as")
   })
-  const rest = omit(props, "as", "class", "variant", "size")
+  const rest = omit(props as ButtonProps & { children?: unknown; disabled?: boolean; onClick?: unknown }, "as", "class", "variant", "size", "loading", "children", "disabled", "onClick")
+  const [running, setRunning] = createSignal(false)
+  const loading = () => props.loading || running()
+  const onClick = (e: MouseEvent) => {
+    const handler = (props as { onClick?: unknown }).onClick
+    if (typeof handler !== "function") return
+    const result = handler(e)
+    if (result instanceof Promise) {
+      setRunning(true)
+      const done = () => setRunning(false)
+      result.then(done, done)
+    }
+  }
   return (
     <Comp
       type={(props.as ?? "button") === "button" ? "button" : undefined}
@@ -57,7 +70,18 @@ function Button<T extends ValidComponent = "button">(props: ButtonProps<T>) {
         props.class
       )}
       {...rest}
-    />
+      onClick={onClick}
+      disabled={(props as { disabled?: boolean }).disabled || loading()}
+      aria-busy={loading() ? "true" : undefined}
+    >
+      <span class={cn("contents", loading() && "invisible")}>{(props as { children?: JSX.Element }).children}</span>
+      <Show when={loading()}>
+        <span class="absolute inset-0 flex items-center justify-center">
+          <span class="size-[1.15em] animate-spin rounded-full border-2 border-current border-r-transparent" />
+          <span class="sr-only">Loading</span>
+        </span>
+      </Show>
+    </Comp>
   )
 }
 export { Button, buttonVariants, type ButtonProps }
