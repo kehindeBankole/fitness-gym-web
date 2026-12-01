@@ -15,7 +15,13 @@ import {
 } from '~/components/ui/dialog';
 import { getPosition } from '~/lib/check-in/geolocation';
 import { ApiError } from '~/lib/api';
-import { resetGymLocation, searchPlaces, updateGym, type PlaceResult } from '~/lib/data';
+import {
+  resetGymLocation,
+  reversePlace,
+  searchPlaces,
+  updateGym,
+  type PlaceResult,
+} from '~/lib/data';
 import type { Gym } from '~/lib/data/types';
 import { errorMessage } from '~/lib/format';
 import { cn } from '~/lib/utils';
@@ -104,8 +110,13 @@ export function LocationMap(props: {
     <div
       ref={el}
       role="region"
-      aria-label={props.editable ? 'Map. Drag the pin to the gym entrance.' : 'Map of the gym location'}
-      class={cn('aspect-[4/3] w-full overflow-hidden rounded-input ring-1 ring-border', props.class)}
+      aria-label={
+        props.editable ? 'Map. Drag the pin to the gym entrance.' : 'Map of the gym location'
+      }
+      class={cn(
+        'aspect-[4/3] w-full overflow-hidden rounded-input ring-1 ring-border',
+        props.class,
+      )}
     />
   );
 }
@@ -171,7 +182,8 @@ function PlaceSearch(props: { near: { lat: number; lng: number }; onPick: (p: Pl
   const hint = () => {
     const q = query().trim();
     if (q && q.length < MIN_QUERY) return 'Type at least 3 characters.';
-    if (state() === 'unavailable') return "Search isn't available right now. Type the address instead.";
+    if (state() === 'unavailable')
+      return "Search isn't available right now. Type the address instead.";
     if (state() === 'done' && !results().length)
       return 'No places found. Type the address in Location name instead.';
     return null;
@@ -231,7 +243,12 @@ function PlaceSearch(props: { near: { lat: number; lng: number }; onPick: (p: Pl
       </Show>
       <Show when={open() && results().length}>
         <div class="absolute inset-x-0 top-full z-[1000] mt-1 rounded-[16px] bg-popover p-1 shadow-lg ring-1 ring-border">
-          <ul id="place-results" role="listbox" aria-label="Places" class="max-h-72 overflow-y-auto">
+          <ul
+            id="place-results"
+            role="listbox"
+            aria-label="Places"
+            class="max-h-72 overflow-y-auto"
+          >
             <For each={results()}>
               {(p, i) => (
                 <li
@@ -284,10 +301,33 @@ export function LocationEditor(props: {
     if (props.focusName) nameInput.focus();
   });
 
-  const move = (la: number, ln: number) => {
+  // Pin moves fill the name with the address, unless the admin wrote the name themselves.
+  let nameIsAuto = !props.gym.locationName;
+  let lookup = 0;
+  let lookupTimer: ReturnType<typeof setTimeout> | undefined;
+
+  const fillName = (value: string) => {
+    setName(value.slice(0, NAME_MAX));
+    setNameError(null);
+    nameIsAuto = true;
+  };
+
+  const lookUpAddress = (la: number, ln: number, delay: number) => {
+    clearTimeout(lookupTimer);
+    const id = ++lookup;
+    if (!nameIsAuto && name().trim()) return;
+    lookupTimer = setTimeout(async () => {
+      const place = await reversePlace(la, ln).catch(() => null);
+      if (id === lookup && place?.address && (nameIsAuto || !name().trim()))
+        fillName(place.address);
+    }, delay);
+  };
+
+  const move = (la: number, ln: number, delay = 500) => {
     setLat(la);
     setLng(ln);
     setPinError(false);
+    lookUpAddress(la, ln, delay);
   };
 
   const checkName = (v: string) =>
@@ -322,9 +362,12 @@ export function LocationEditor(props: {
       <PlaceSearch
         near={{ lat: lat() ?? FALLBACK.lat, lng: lng() ?? FALLBACK.lng }}
         onPick={(p) => {
-          move(p.lat, p.lng);
-          setName(p.name.slice(0, NAME_MAX));
-          setNameError(null);
+          setLat(p.lat);
+          setLng(p.lng);
+          setPinError(false);
+          clearTimeout(lookupTimer);
+          lookup++;
+          fillName(p.address || p.name);
         }}
       />
       <Field label="Location name" for="locationName" error={nameError()}>
@@ -338,13 +381,21 @@ export function LocationEditor(props: {
           aria-describedby={nameError() ? 'locationName-error' : undefined}
           onInput={(e) => {
             setName(e.currentTarget.value);
+            nameIsAuto = false;
+            lookup++;
             if (nameError()) setNameError(checkName(e.currentTarget.value));
           }}
           class={inputClass}
         />
       </Field>
       <div>
-        <LocationMap lat={lat()} lng={lng()} radiusM={radius()} editable onMove={move} />
+        <LocationMap
+          lat={lat()}
+          lng={lng()}
+          radiusM={radius()}
+          editable
+          onMove={(la, ln) => move(la, ln)}
+        />
         <p class={cn('mt-2 text-xs', pinError() ? 'text-destructive' : 'text-muted-foreground')}>
           {lat() != null && lng() != null
             ? `${coords(lat()!, lng()!)} · Drag the pin to the entrance.`
@@ -359,7 +410,7 @@ export function LocationEditor(props: {
           setLocating(true);
           try {
             const p = await getPosition();
-            move(p.lat, p.lng);
+            move(p.lat, p.lng, 0);
             toast.success(`Location found (±${p.accuracyM} m). Save to use it.`);
           } catch {
             toast.error("Couldn't get your location. Allow location for this site and try again.");
