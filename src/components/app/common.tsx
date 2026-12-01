@@ -55,7 +55,7 @@ export function PageHeader(props: { title: string; description?: string; actions
   return (
     <div class="mb-6 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 class="font-display text-[40px] leading-none font-bold tracking-tight">
+        <h1 class="font-display text-[40px] leading-none font-bold tracking-tight [overflow-wrap:anywhere]">
           {props.title}
         </h1>
         <Show when={props.description}>
@@ -73,7 +73,7 @@ export function Panel(
   props: ParentProps<{ class?: string; title?: string; actions?: JSX.Element }>,
 ) {
   return (
-    <section class={cn('rounded-[20px] bg-card p-5 ring-1 ring-foreground/5', props.class)}>
+    <section class={cn('min-w-0 rounded-[20px] bg-card p-5 ring-1 ring-foreground/5', props.class)}>
       <Show when={props.title}>
         <div class="mb-4 flex items-center justify-between gap-2">
           <h2 class="text-lg font-semibold">{props.title}</h2>

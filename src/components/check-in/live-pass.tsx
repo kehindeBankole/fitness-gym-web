@@ -65,7 +65,7 @@ export function LivePass(props: LivePassProps) {
             </span>
           </div>
 
-          <p class="font-display text-[44px] leading-[0.95] font-bold text-foreground">
+          <p class="font-display text-[44px] leading-[0.95] font-bold text-foreground [overflow-wrap:anywhere]">
             {m()?.firstName} {m()?.lastName}
           </p>
 

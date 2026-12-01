@@ -81,7 +81,7 @@ export default function MemberDetailPage() {
                   />
                 </label>
                 <div class="min-w-0 flex-1">
-                  <h1 class="font-display text-[40px] leading-none font-bold">
+                  <h1 class="font-display text-[40px] leading-none font-bold [overflow-wrap:anywhere]">
                     {detail().firstName} {detail().lastName}
                   </h1>
                   <p class="mt-1 text-sm text-muted-foreground">
