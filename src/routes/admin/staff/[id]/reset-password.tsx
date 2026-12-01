@@ -39,8 +39,7 @@ function ResetPasswordPage() {
                       Reset {p().firstName} {p().lastName}'s password?
                     </p>
                     <p class="mt-1 text-muted-foreground">
-                      We'll make a one-time password. Their old password stops working, and they're
-                      signed out everywhere.
+                      Their current password stops working and they're signed out everywhere.
                     </p>
                     <Button
                       class={bigButton + ' mt-6 sm:w-full'}

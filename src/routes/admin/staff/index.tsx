@@ -235,8 +235,7 @@ function StaffPage() {
                     <DialogHeader>
                       <DialogTitle>Reset {fullName(r().staff)}'s password?</DialogTitle>
                       <DialogDescription>
-                        We'll make a one-time password. Their old password stops working, and
-                        they're signed out everywhere.
+                        Their current password stops working and they're signed out everywhere.
                       </DialogDescription>
                     </DialogHeader>
                     <DialogFooter>
