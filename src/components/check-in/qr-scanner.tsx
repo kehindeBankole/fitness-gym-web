@@ -11,7 +11,8 @@ declare const BarcodeDetector:
 
 const NO_CAMERA =
   'Camera unavailable. Allow camera access, or scan the door QR with your phone camera.';
-const NO_PICTURE = "The camera didn't start. Try again, or scan the door QR with your phone camera.";
+const NO_PICTURE =
+  "The camera didn't start. Try again, or scan the door QR with your phone camera.";
 
 type QrScannerProps = { onCode: (code: string) => void; onClose: () => void };
 
@@ -25,78 +26,89 @@ export function QrScanner(props: QrScannerProps) {
     stopCurrent();
     setError(null);
     let stopped = false;
-    let stop = () => {};
+    let stream: MediaStream | undefined;
+    let stopDecoder = () => {};
     let watchdog: ReturnType<typeof setTimeout> | undefined;
+    let frames = 0;
+
+    const stop = () => {
+      stopped = true;
+      clearTimeout(watchdog);
+      stopDecoder();
+      stream?.getTracks().forEach((t) => t.stop());
+      video.srcObject = null;
+    };
+    const fail = (message: string) => {
+      if (stopped) return;
+      stop();
+      setError(message);
+    };
     const found = (text: string) => {
       const code = extractDoorCode(text);
       if (code && !stopped) {
-        stopped = true;
         stop();
         props.onCode(code);
       }
     };
-    const fail = (message: string) => {
-      if (stopped) return;
-      stopped = true;
-      stop();
-      setError(message);
+    const canCountFrames = () =>
+      typeof (video as { requestVideoFrameCallback?: unknown }).requestVideoFrameCallback ===
+      'function';
+    const countFrames = () => {
+      if (stopped || !canCountFrames()) return;
+      video.requestVideoFrameCallback(() => {
+        frames++;
+        countFrames();
+      });
     };
-
-    video.muted = true;
-    video.playsInline = true;
-
-    const armWatchdog = () => {
-      clearTimeout(watchdog);
-      watchdog = setTimeout(() => {
-        if (video.videoWidth === 0) fail(NO_PICTURE);
-      }, 4000);
-    };
-    video.addEventListener('loadstart', armWatchdog);
 
     (async () => {
       try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'environment' },
+          audio: false,
+        });
+        if (stopped) return stream.getTracks().forEach((t) => t.stop());
+        const track = stream.getVideoTracks()[0];
+        track?.addEventListener('ended', () => fail(NO_PICTURE));
+
+        video.muted = true;
+        video.playsInline = true;
+        video.setAttribute('playsinline', '');
+        video.srcObject = stream;
+        countFrames();
+        await video.play().catch(() => undefined);
+
+        watchdog = setTimeout(() => {
+          const noFrames = canCountFrames() ? frames < 5 : video.paused;
+          if (video.videoWidth === 0 || track?.muted || noFrames) fail(NO_PICTURE);
+        }, 4000);
+
         if (typeof BarcodeDetector !== 'undefined') {
-          const stream = await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: 'environment' },
-          });
-          stop = () => stream.getTracks().forEach((t) => t.stop());
-          if (stopped) return stop();
-          video.srcObject = stream;
-          void video.play().catch(() => undefined);
           const detector = new BarcodeDetector({ formats: ['qr_code'] });
           const timer = setInterval(async () => {
             if (video.readyState < 2) return;
             const codes = await detector.detect(video).catch(() => []);
             for (const c of codes) found(c.rawValue);
           }, 200);
-          stop = () => {
-            clearInterval(timer);
-            stream.getTracks().forEach((t) => t.stop());
-          };
+          stopDecoder = () => clearInterval(timer);
         } else {
           const { BrowserQRCodeReader } = await import('@zxing/browser');
-          const controls = await new BrowserQRCodeReader().decodeFromConstraints(
-            { video: { facingMode: 'environment' } },
+          if (stopped) return;
+          const controls = await new BrowserQRCodeReader().decodeFromVideoElement(
             video,
             (result) => {
               if (result) found(result.getText());
             },
           );
-          stop = () => controls.stop();
-          if (stopped) return stop();
-          if (video.paused) void video.play().catch(() => undefined);
+          stopDecoder = () => controls.stop();
+          if (stopped) controls.stop();
         }
       } catch {
         fail(NO_CAMERA);
       }
     })();
 
-    stopCurrent = () => {
-      stopped = true;
-      clearTimeout(watchdog);
-      video.removeEventListener('loadstart', armWatchdog);
-      stop();
-    };
+    stopCurrent = stop;
   }
 
   onSettled(() => {
