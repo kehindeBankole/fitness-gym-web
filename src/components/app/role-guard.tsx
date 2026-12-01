@@ -8,7 +8,7 @@ export function RoleGuard(props: ParentProps<{ roles: Role[] }>) {
   const navigate = useNavigate();
   const allowed = () => {
     const m = me();
-    return !!m && props.roles.includes(m.user.role);
+    return !!m && !m.user.mustChangePassword && props.roles.includes(m.user.role);
   };
   createEffect(
     () => me(),
@@ -17,7 +17,8 @@ export function RoleGuard(props: ParentProps<{ roles: Role[] }>) {
         navigate(`/login?next=${encodeURIComponent(location.pathname + location.search)}`, {
           replace: true,
         });
-      else if (m && !props.roles.includes(m.user.role)) navigate(homeFor(m), { replace: true });
+      else if (m && (m.user.mustChangePassword || !props.roles.includes(m.user.role)))
+        navigate(homeFor(m), { replace: true });
     },
   );
   return (

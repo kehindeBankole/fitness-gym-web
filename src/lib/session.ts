@@ -25,8 +25,10 @@ setUnauthorizedHandler(() => {
 export const homeFor = (m: Me | null | undefined) =>
   !m || !roleServed(m.user.role)
     ? '/login'
-    : m.user.role === 'member'
-      ? '/app'
-      : m.user.role === 'staff'
-        ? '/admin/today'
-        : '/admin';
+    : m.user.mustChangePassword
+      ? '/set-password'
+      : m.user.role === 'member'
+        ? '/app'
+        : m.user.role === 'staff'
+          ? '/admin/today'
+          : '/admin';

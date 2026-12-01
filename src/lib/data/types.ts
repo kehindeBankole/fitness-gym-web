@@ -114,7 +114,24 @@ export type MemberListItem = {
 
 export type StatusCounts = Record<Exclude<MemberFilter, never>, number>;
 
-export type User = { id: string; email: string; role: Role };
+export type User = { id: string; email: string; role: Role; mustChangePassword?: boolean };
+
+export type StaffRole = Exclude<Role, 'member'>;
+
+export type StaffMember = {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  role: StaffRole;
+  status: 'active' | 'disabled';
+  mustChangePassword: boolean;
+  lastLoginAt: string | null;
+  createdAt: string;
+  createdBy: { id: string; name: string } | null;
+  roleSetBy: { id: string; name: string } | null;
+  roleSetAt: string | null;
+};
 export type Me = { user: User; member: Member | null };
 
 export type Note = {

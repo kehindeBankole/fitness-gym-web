@@ -119,6 +119,24 @@ declare module "virtual:file-routes" {
       $$route?: undefined;
     },
     {
+      path: "/admin/staff/:id/reset-password";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/admin/staff/[id]/reset-password"), Extract<"default", keyof typeof import("./src/routes/admin/staff/[id]/reset-password")>>>;
+      $$route?: undefined;
+    },
+    {
+      path: "/admin/staff/";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/admin/staff/index"), Extract<"default", keyof typeof import("./src/routes/admin/staff/index")>>>;
+      $$route?: undefined;
+    },
+    {
+      path: "/admin/staff/new";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/admin/staff/new"), Extract<"default", keyof typeof import("./src/routes/admin/staff/new")>>>;
+      $$route?: undefined;
+    },
+    {
       path: "/admin/today";
       page: true;
       $component: FileRouteLazyRef<Pick<typeof import("./src/routes/admin/today"), Extract<"default", keyof typeof import("./src/routes/admin/today")>>>;
@@ -194,6 +212,12 @@ declare module "virtual:file-routes" {
       path: "/login";
       page: true;
       $component: FileRouteLazyRef<Pick<typeof import("./src/routes/login"), Extract<"default", keyof typeof import("./src/routes/login")>>>;
+      $$route?: undefined;
+    },
+    {
+      path: "/set-password";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/set-password"), Extract<"default", keyof typeof import("./src/routes/set-password")>>>;
       $$route?: undefined;
     },
     {
@@ -328,6 +352,14 @@ declare module "virtual:file-routes" {
           children?: undefined;
         },
         {
+          path: "/staff/";
+          id: "/staff/";
+          page: true;
+          $component: FileRouteLazyRef<Pick<typeof import("./src/routes/admin/staff/index"), Extract<"default", keyof typeof import("./src/routes/admin/staff/index")>>>;
+          $$route?: undefined;
+          children?: undefined;
+        },
+        {
           path: "/walk-in";
           id: "/walk-in";
           page: true;
@@ -364,6 +396,14 @@ declare module "virtual:file-routes" {
           id: "/plans/:id";
           page: true;
           $component: FileRouteLazyRef<Pick<typeof import("./src/routes/admin/plans/[id]"), Extract<"default", keyof typeof import("./src/routes/admin/plans/[id]")>>>;
+          $$route?: undefined;
+          children?: undefined;
+        },
+        {
+          path: "/staff/new";
+          id: "/staff/new";
+          page: true;
+          $component: FileRouteLazyRef<Pick<typeof import("./src/routes/admin/staff/new"), Extract<"default", keyof typeof import("./src/routes/admin/staff/new")>>>;
           $$route?: undefined;
           children?: undefined;
         },
@@ -406,6 +446,14 @@ declare module "virtual:file-routes" {
           $component: FileRouteLazyRef<Pick<typeof import("./src/routes/admin/announcements/[id]"), Extract<"default", keyof typeof import("./src/routes/admin/announcements/[id]")>>>;
           $$route?: undefined;
           children?: undefined;
+        },
+        {
+          path: "/staff/:id/reset-password";
+          id: "/staff/:id/reset-password";
+          page: true;
+          $component: FileRouteLazyRef<Pick<typeof import("./src/routes/admin/staff/[id]/reset-password"), Extract<"default", keyof typeof import("./src/routes/admin/staff/[id]/reset-password")>>>;
+          $$route?: undefined;
+          children?: undefined;
         }
       ];
     },
@@ -422,6 +470,14 @@ declare module "virtual:file-routes" {
       id: "/signup";
       page: true;
       $component: FileRouteLazyRef<Pick<typeof import("./src/routes/signup"), Extract<"default", keyof typeof import("./src/routes/signup")>>>;
+      $$route?: undefined;
+      children?: undefined;
+    },
+    {
+      path: "/set-password";
+      id: "/set-password";
+      page: true;
+      $component: FileRouteLazyRef<Pick<typeof import("./src/routes/set-password"), Extract<"default", keyof typeof import("./src/routes/set-password")>>>;
       $$route?: undefined;
       children?: undefined;
     },

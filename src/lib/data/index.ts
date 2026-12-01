@@ -14,6 +14,8 @@ import type {
   Page,
   Plan,
   PlanInput,
+  StaffMember,
+  StaffRole,
   StatusCounts,
   User,
 } from './types';
@@ -225,6 +227,22 @@ export const updateGym = (p: { lat: number; lng: number; radiusM: number }) =>
 export const rotateDoorCode = () =>
   api<Gym['doorCode']>('/gym/door-code/rotate', { method: 'POST' });
 export const doorCodeSvg = () => apiBlob('/gym/door-code?format=svg');
+
+export const listStaff = () => api<StaffMember[]>('/staff');
+export const createStaff = (input: {
+  firstName: string;
+  lastName: string;
+  email: string;
+  role: StaffRole;
+}) => api<{ staff: StaffMember; temporaryPassword: string }>('/staff', json(input));
+export const setStaffRole = (id: string, role: StaffRole) =>
+  api<StaffMember>(`/staff/${id}/role`, patch({ role }));
+export const resetStaffPassword = (id: string) =>
+  api<{ temporaryPassword: string }>(`/staff/${id}/reset-password`, { method: 'POST' });
+export const deactivateStaff = (id: string) =>
+  api<unknown>(`/staff/${id}/deactivate`, { method: 'POST' });
+export const reactivateStaff = (id: string) =>
+  api<unknown>(`/staff/${id}/reactivate`, { method: 'POST' });
 
 export const ANNOUNCEMENTS_READY = false;
 

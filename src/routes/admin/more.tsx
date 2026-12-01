@@ -14,6 +14,7 @@ const items: { href: string; label: string; icon: IconName; roles: Role[] }[] = 
   { href: '/admin/plans', label: 'Plans', icon: 'tag', roles: ['admin'] },
   { href: '/admin/announcements', label: 'Announcements', icon: 'megaphone', roles: ['admin'] },
   { href: '/admin/door-code', label: 'Door code', icon: 'qr', roles: ['admin'] },
+  { href: '/admin/staff', label: 'Staff', icon: 'shield', roles: ['admin'] },
 ];
 
 export default function More() {

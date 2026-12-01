@@ -9,6 +9,7 @@ import { Button } from '~/components/ui/button';
 import { login, logout } from '~/lib/data';
 import { errorMessage } from '~/lib/format';
 import { pageTitle } from '~/lib/gym';
+import { rememberOneTimePassword } from '~/lib/first-login';
 import { homeFor, loadMe, me } from '~/lib/session';
 import { ADMIN_URL, MEMBER_URL, roleServed, SURFACE } from '~/lib/surface';
 
@@ -29,13 +30,18 @@ export default function Login() {
     setBusy(true);
     setError(null);
     try {
-      await login(String(data.get('email')).trim(), String(data.get('password')));
+      const typed = String(data.get('password'));
+      await login(String(data.get('email')).trim(), typed);
       await loadMe();
       const role = me()?.user.role;
       if (role && !roleServed(role)) {
         await logout().catch(() => undefined);
         await loadMe();
         return setWrongSite(role === 'member' ? 'member' : 'staff');
+      }
+      if (me()?.user.mustChangePassword) {
+        rememberOneTimePassword(typed);
+        return navigate('/set-password', { replace: true });
       }
       const next = params.next;
       navigate(typeof next === 'string' && next.startsWith('/') ? next : homeFor(me()), {

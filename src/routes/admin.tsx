@@ -24,6 +24,7 @@ const nav: NavItem[] = [
   { href: '/admin/approvals', label: 'Approvals', icon: 'checkCircle', roles: ['admin'] },
   { href: '/admin/plans', label: 'Plans', icon: 'tag', roles: ['admin'] },
   { href: '/admin/door-code', label: 'Door code', icon: 'qr', roles: ['admin'] },
+  { href: '/admin/staff', label: 'Staff', icon: 'shield', roles: ['admin'] },
   { href: '/admin/announcements', label: 'Announcements', icon: 'megaphone', roles: ['admin'] },
 ];
 
