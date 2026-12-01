@@ -131,6 +131,8 @@ export type StaffMember = {
   createdBy: { id: string; name: string } | null;
   roleSetBy: { id: string; name: string } | null;
   roleSetAt: string | null;
+  deactivatedBy?: { id: string; name: string } | null;
+  deactivatedAt?: string | null;
 };
 export type Me = { user: User; member: Member | null };
 

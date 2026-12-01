@@ -148,6 +148,13 @@ function StaffPage() {
                           </li>
                         )}
                       </Show>
+                      <Show when={s.status !== 'active' && s.deactivatedBy}>
+                        {(by) => (
+                          <li>
+                            Removed by {by().name} · {formatDate(s.deactivatedAt)}
+                          </li>
+                        )}
+                      </Show>
                     </ul>
                     <Show when={isLastAdmin(s) && s.id !== me()?.user.id}>
                       <p class="mt-1 text-xs font-medium">At least one admin is needed.</p>
