@@ -1,6 +1,5 @@
 import { api, apiBlob, getToken, json, patch, setToken } from '~/lib/api';
 import type { CheckInResponse } from '~/lib/check-in/types';
-import * as mock from '~/lib/mock/db';
 import type {
   Announcement,
   CancelReason,
@@ -227,41 +226,16 @@ export const rotateDoorCode = () =>
   api<Gym['doorCode']>('/gym/door-code/rotate', { method: 'POST' });
 export const doorCodeSvg = () => apiBlob('/gym/door-code?format=svg');
 
-const wait = <T>(v: T) => new Promise<T>((r) => setTimeout(() => r(structuredClone(v)), 200));
+export const ANNOUNCEMENTS_READY = false;
 
-export const listAnnouncements = (all = false): Promise<Announcement[]> =>
-  wait(
-    mock.announcements
-      .filter((a) => all || a.status === 'published')
-      .sort(
-        (a, b) =>
-          Number(b.pinned) - Number(a.pinned) ||
-          (b.publishedAt ?? '').localeCompare(a.publishedAt ?? ''),
-      ),
-  );
+const notReady = () => Promise.reject(new Error('Announcements are not available yet.'));
 
-export const getAnnouncement = async (id: string): Promise<Announcement> => {
-  const a = mock.announcements.find((x) => x.id === id);
-  if (!a) throw new Error('Not found');
-  return wait(a);
-};
+export const listAnnouncements = async (_all = false): Promise<Announcement[]> => [];
 
-export async function saveAnnouncement(
-  input: Omit<Announcement, 'id' | 'publishedAt' | 'authorName'> & { id?: string },
-) {
-  const publishedAt = input.status === 'published' ? new Date().toISOString() : null;
-  if (input.id) {
-    const a = mock.announcements.find((x) => x.id === input.id)!;
-    Object.assign(a, input, { publishedAt: a.publishedAt ?? publishedAt });
-    return wait(a);
-  }
-  const a: Announcement = { ...input, id: `a${Date.now()}`, publishedAt, authorName: 'Admin' };
-  mock.announcements.unshift(a);
-  return wait(a);
-}
+export const getAnnouncement = (_id: string): Promise<Announcement> => notReady();
 
-export async function deleteAnnouncement(id: string) {
-  const i = mock.announcements.findIndex((a) => a.id === id);
-  if (i >= 0) mock.announcements.splice(i, 1);
-  return wait(undefined);
-}
+export const saveAnnouncement = (
+  _input: Omit<Announcement, 'id' | 'publishedAt' | 'authorName'> & { id?: string },
+): Promise<Announcement> => notReady();
+
+export const deleteAnnouncement = (_id: string): Promise<void> => notReady();
