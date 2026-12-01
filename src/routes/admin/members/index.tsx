@@ -1,6 +1,10 @@
 import { Title } from '@solidjs/meta';
 import { useSearchParams } from '@solidjs/router';
-import { createMemo, createSignal, For, Loading, Show } from 'solid-js';
+import { createEffect, createMemo, createSignal, For, Loading, refresh, Show } from 'solid-js';
+import { toast } from 'solid-sonner';
+import { SideSheet } from '~/components/app/side-sheet';
+import { walkInResult, WalkInForm } from '~/components/app/walk-in-form';
+import { rememberAsParent, restoreParentScroll } from '~/lib/back';
 import {
   EmptyState,
   inputClass,
@@ -63,14 +67,32 @@ function toCsv(rows: MemberListItem[]) {
 }
 
 export default function MembersList() {
-  const [params, setParams] = useSearchParams<{ status: string }>();
+  const [params, setParams] = useSearchParams<{ status: string; q: string }>();
+  rememberAsParent('/admin/members');
+  const [sheetOpen, setSheetOpen] = createSignal(false);
+  const [dirty, setDirty] = createSignal(false);
+  let requestSheetClose: () => void = () => setSheetOpen(false);
+  let scrollRestored = false;
   const status = (): MemberFilter =>
     filters.some((f) => f.value === params.status) ? (params.status as MemberFilter) : 'all';
-  const [query, setQuery] = createSignal('');
+  const [query, setQuery] = createSignal(() => (typeof params.q === 'string' ? params.q : ''));
   const q = createDebounced(query, '', 250);
+  createEffect(
+    () => q(),
+    (value) => setParams({ q: value || undefined }, { replace: true }),
+  );
   const [page, setPage] = createSignal(1);
   const data = createMemo(() => listMembers(q(), status(), page(), PAGE_SIZE));
   const counts = createMemo(() => statusCounts());
+  createEffect(
+    () => data().items.length,
+    (n) => {
+      if (n && !scrollRestored) {
+        scrollRestored = true;
+        restoreParentScroll('/admin/members');
+      }
+    },
+  );
   const pages = () => Math.max(1, Math.ceil(data().total / PAGE_SIZE));
 
   async function exportCsv() {
@@ -104,7 +126,16 @@ export default function MembersList() {
                 <Icon name="download" class="size-4" /> Export CSV
               </Button>
             </Show>
-            <Button as="a" href="/admin/walk-in" class="h-11 gap-2 rounded-full px-5">
+            <Button as="a" href="/admin/walk-in" class="h-11 gap-2 rounded-full px-5 lg:hidden">
+              <Icon name="userPlus" class="size-4" /> Walk-in
+            </Button>
+            <Button
+              class="hidden h-11 gap-2 rounded-full px-5 lg:inline-flex"
+              onClick={() => {
+                setDirty(false);
+                setSheetOpen(true);
+              }}
+            >
               <Icon name="userPlus" class="size-4" /> Walk-in
             </Button>
           </>
@@ -231,6 +262,30 @@ export default function MembersList() {
           </div>
         </Show>
       </Loading>
+      <SideSheet
+        open={sheetOpen()}
+        title="Walk-in"
+        description="Register a new member at the desk."
+        dirty={dirty()}
+        confirmText="Discard this registration?"
+        onClose={() => setSheetOpen(false)}
+        closeRef={(fn) => (requestSheetClose = fn)}
+      >
+        <div class="flex min-h-0 flex-1 flex-col" onInput={() => setDirty(true)}>
+          <WalkInForm
+            variant="sheet"
+            onDirty={() => setDirty(true)}
+            onCancel={() => requestSheetClose()}
+            onCreated={(m) => {
+              setDirty(false);
+              setSheetOpen(false);
+              toast.success(`${m.firstName} is registered. ${walkInResult(m)}`);
+              refresh(data);
+              refresh(counts);
+            }}
+          />
+        </div>
+      </SideSheet>
     </>
   );
 }

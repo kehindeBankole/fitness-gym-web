@@ -2,7 +2,7 @@ import { Title } from '@solidjs/meta';
 import { useNavigate, useSearchParams } from '@solidjs/router';
 import { createSignal, Show } from 'solid-js';
 import { AuthLayout } from '~/components/app/auth-layout';
-import { bigButton, errorId, Field, inputClass } from '~/components/app/common';
+import { bigButton, errorId, TextField } from '~/components/app/common';
 import { ApiError } from '~/lib/api';
 import { createFormErrors, email, required } from '~/lib/form';
 import { Button } from '~/components/ui/button';
@@ -22,10 +22,6 @@ export default function Login() {
     email: [required('email'), email],
     password: [required('password')],
   });
-  const [emailDraft, setEmailDraft] = createSignal(() =>
-    typeof params.email === 'string' ? params.email : '',
-  );
-  const invalid = (name: string) => (f.error(name) ? 'true' : undefined);
 
   async function signIn(form: HTMLFormElement) {
     if (!f.validate(form)) return;
@@ -82,34 +78,22 @@ export default function Login() {
           void signIn(e.currentTarget);
         }}
       >
-        <Field label="Email" for="email" error={f.error('email')}>
-          <input
-            id="email"
-            name="email"
-            type="email"
-            autocomplete="email"
-            value={emailDraft()}
-            onInput={(e) => setEmailDraft(e.currentTarget.value)}
-            aria-invalid={invalid('email')}
-            aria-describedby={
-              f.error('email')
-                ? errorId(f.error('email')?.trim() ? 'email' : 'password')
-                : undefined
-            }
-            class={inputClass}
-          />
-        </Field>
-        <Field label="Password" for="password" error={f.error('password')}>
-          <input
-            id="password"
-            name="password"
-            type="password"
-            autocomplete="current-password"
-            aria-invalid={invalid('password')}
-            aria-describedby={f.error('password') ? errorId('password') : undefined}
-            class={inputClass}
-          />
-        </Field>
+        <TextField
+          form={f}
+          name="email"
+          label="Email"
+          type="email"
+          autocomplete="email"
+          value={typeof params.email === 'string' ? params.email : ''}
+          describedBy={f.error('email')?.trim() ? errorId('email') : errorId('password')}
+        />
+        <TextField
+          form={f}
+          name="password"
+          label="Password"
+          type="password"
+          autocomplete="current-password"
+        />
         <a
           href="/forgot-password"
           class="-mt-2 justify-self-start text-sm font-medium underline underline-offset-4"

@@ -1,5 +1,5 @@
 import type { JSX } from '@solidjs/web';
-import { createSignal, Show, type ParentProps } from 'solid-js';
+import { createSignal, flush, onSettled, Show, type ParentProps } from 'solid-js';
 import type { MemberStatus } from '~/lib/data/types';
 import { initials, statusLabel } from '~/lib/format';
 import { Icon } from '~/components/icons';
@@ -51,20 +51,43 @@ export function MemberAvatar(props: {
   );
 }
 
-export function PageHeader(props: { title: string; description?: string; actions?: JSX.Element }) {
+export function PageHeader(props: {
+  title: string;
+  description?: string;
+  actions?: JSX.Element;
+  back?: { href: string; label: string };
+}) {
   return (
-    <div class="mb-6 flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <h1 class="font-display text-[40px] leading-none font-bold tracking-tight [overflow-wrap:anywhere]">
-          {props.title}
-        </h1>
-        <Show when={props.description}>
-          <p class="mt-2 text-sm text-muted-foreground">{props.description}</p>
+    <div class="mb-6">
+      <Show when={props.back}>
+        {(b) => (
+          <div class="mb-4 hidden lg:block">
+            <BackButton href={b().href} label={b().label} responsive />
+          </div>
+        )}
+      </Show>
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <div class="flex min-w-0 items-center gap-3">
+          <Show when={props.back}>
+            {(b) => (
+              <span class="lg:hidden">
+                <BackButton href={b().href} label={b().label} />
+              </span>
+            )}
+          </Show>
+          <div class="min-w-0">
+            <h1 class="font-display text-[40px] leading-none font-bold tracking-tight [overflow-wrap:anywhere]">
+              {props.title}
+            </h1>
+            <Show when={props.description}>
+              <p class="mt-2 text-sm text-muted-foreground">{props.description}</p>
+            </Show>
+          </div>
+        </div>
+        <Show when={props.actions}>
+          <div class="flex gap-2">{props.actions}</div>
         </Show>
       </div>
-      <Show when={props.actions}>
-        <div class="flex gap-2">{props.actions}</div>
-      </Show>
     </div>
   );
 }
@@ -175,6 +198,27 @@ export function TextField(props: {
 }) {
   const error = () => props.form.error(props.name);
   const [draft, setDraft] = createSignal(() => props.value ?? '');
+  const [shown, setShown] = createSignal(false);
+  const isPassword = () => props.type === 'password';
+  let input!: HTMLInputElement;
+
+  onSettled(() => {
+    const form = input.form;
+    if (!form || !isPassword()) return;
+    const hide = () => setShown(false);
+    form.addEventListener('submit', hide);
+    return () => form.removeEventListener('submit', hide);
+  });
+
+  function toggle() {
+    const start = input.selectionStart;
+    const end = input.selectionEnd;
+    setShown((v) => !v);
+    flush();
+    input.focus();
+    if (start != null && end != null) input.setSelectionRange(start, end);
+  }
+
   return (
     <Field
       label={props.label}
@@ -184,19 +228,73 @@ export function TextField(props: {
       error={error()}
       errorAction={props.errorAction}
     >
-      <input
-        id={props.name}
-        name={props.name}
-        type={props.type ?? 'text'}
-        autocomplete={props.autocomplete}
-        value={draft()}
-        onInput={(e) => setDraft(e.currentTarget.value)}
-        disabled={props.disabled}
-        placeholder={props.placeholder}
-        aria-invalid={error() ? 'true' : undefined}
-        aria-describedby={error() ? (props.describedBy ?? errorId(props.name)) : undefined}
-        class={inputClass}
-      />
+      <div class="relative">
+        <input
+          ref={input}
+          id={props.name}
+          name={props.name}
+          type={isPassword() && shown() ? 'text' : (props.type ?? 'text')}
+          autocomplete={props.autocomplete}
+          value={draft()}
+          onInput={(e) => setDraft(e.currentTarget.value)}
+          disabled={props.disabled}
+          placeholder={props.placeholder}
+          aria-invalid={error() ? 'true' : undefined}
+          aria-describedby={error() ? (props.describedBy ?? errorId(props.name)) : undefined}
+          class={cn(inputClass, isPassword() && 'pr-12')}
+        />
+        <Show when={isPassword()}>
+          <button
+            type="button"
+            aria-label={shown() ? 'Hide password' : 'Show password'}
+            aria-pressed={shown() ? 'true' : 'false'}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={toggle}
+            class="absolute inset-y-0 right-0 inline-flex w-12 items-center justify-center rounded-r-input text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            <Icon name={shown() ? 'eyeOff' : 'eye'} class="size-5" />
+          </button>
+        </Show>
+      </div>
     </Field>
+  );
+}
+
+/**
+ * Back to the parent page (a link, not history.back(), so it works after a refresh).
+ * `responsive`: 40px pill with the parent's name on desktop, 44px round chevron on phones.
+ */
+export function BackButton(props: {
+  href: string;
+  label: string;
+  responsive?: boolean;
+  class?: string;
+}) {
+  return (
+    <>
+      <a
+        href={props.href}
+        aria-label={`Back to ${props.label}`}
+        class={cn(
+          'inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-border bg-card transition-colors hover:bg-secondary',
+          props.responsive && 'lg:hidden',
+          props.class,
+        )}
+      >
+        <Icon name="chevronLeft" class="size-5" />
+      </a>
+      <Show when={props.responsive}>
+        <a
+          href={props.href}
+          class={cn(
+            'hidden h-10 items-center gap-1 rounded-full border border-border bg-card pr-4 pl-3 text-sm font-medium transition-colors hover:bg-secondary lg:inline-flex',
+            props.class,
+          )}
+        >
+          <Icon name="chevronLeft" class="size-4" />
+          {props.label}
+        </a>
+      </Show>
+    </>
   );
 }

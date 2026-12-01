@@ -5,7 +5,6 @@ import { bigButton } from '~/components/app/common';
 import { LivePass } from '~/components/check-in/live-pass';
 import { QrScanner } from '~/components/check-in/qr-scanner';
 import { refusals, StatusScreen } from '~/components/check-in/result-screens';
-import { Icon } from '~/components/icons';
 import { Button } from '~/components/ui/button';
 import { checkIn, locationPermission, type CheckInOutcome } from '~/lib/check-in/check-in';
 import { extractDoorCode } from '~/lib/check-in/door-code';
@@ -244,9 +243,6 @@ export default function CheckIn() {
           </StatusScreen>
         </Match>
       </Switch>
-      <a href="/app" class="sr-only focus:not-sr-only">
-        <Icon name="chevronLeft" /> Back to home
-      </a>
     </main>
   );
 }

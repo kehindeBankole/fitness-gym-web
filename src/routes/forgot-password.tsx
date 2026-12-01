@@ -7,6 +7,7 @@ import { pageTitle } from '~/lib/gym';
 export default function ForgotPassword() {
   return (
     <AuthLayout
+      back={{ href: '/login', label: 'Log in' }}
       title="Forgot password?"
       subtitle="Ask the front desk to reset your password. Resetting it by email is coming soon."
     >

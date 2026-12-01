@@ -2,8 +2,7 @@ import { Title } from '@solidjs/meta';
 import { useNavigate } from '@solidjs/router';
 import { createMemo, createSignal, For, Loading, Show } from 'solid-js';
 import { toast } from 'solid-sonner';
-import { bigButton, EmptyState, LoadingBlock } from '~/components/app/common';
-import { Icon } from '~/components/icons';
+import { bigButton, EmptyState, LoadingBlock, BackButton } from '~/components/app/common';
 import { Button } from '~/components/ui/button';
 import { listPlans, requestMembership } from '~/lib/data';
 import { errorMessage, formatDuration, formatMoney } from '~/lib/format';
@@ -37,10 +36,10 @@ export default function ChoosePlan() {
   return (
     <>
       <Title>{pageTitle('Choose your plan')}</Title>
-      <a href="/app" class="mb-2 inline-flex h-11 items-center gap-1 text-sm font-medium">
-        <Icon name="chevronLeft" class="size-4" /> Home
-      </a>
-      <h1 class="font-display text-[40px] leading-none font-bold">Choose your plan</h1>
+      <div class="mt-2 flex items-center gap-3">
+        <BackButton href="/app" label="Home" />
+        <h1 class="font-display text-[40px] leading-none font-bold">Choose your plan</h1>
+      </div>
       <p class="mt-2 mb-5 text-muted-foreground">
         Pick the plan you paid for at the gym. The gym checks it before you can check in.
       </p>

@@ -31,12 +31,6 @@ export default function AnnouncementEditorPage() {
   );
   return (
     <>
-      <a
-        href="/admin/announcements"
-        class="mb-4 inline-flex h-11 items-center gap-1 text-sm font-medium"
-      >
-        <Icon name="chevronLeft" class="size-4" /> Announcements
-      </a>
       <Loading fallback={<LoadingBlock />}>
         <Editor initial={existing()} />
       </Loading>
@@ -96,7 +90,10 @@ function Editor(props: { initial: Announcement | null }) {
   return (
     <>
       <Title>{pageTitle(props.initial ? 'Edit post' : 'New post')}</Title>
-      <PageHeader title={props.initial ? 'Edit post' : 'New post'} />
+      <PageHeader
+        title={props.initial ? 'Edit post' : 'New post'}
+        back={{ href: '/admin/announcements', label: 'Announcements' }}
+      />
       <div class="grid gap-4 lg:grid-cols-[1fr_320px]">
         <Panel>
           <div class="grid gap-5">

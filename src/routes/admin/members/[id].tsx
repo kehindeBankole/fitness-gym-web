@@ -10,12 +10,14 @@ import {
   MemberAvatar,
   Panel,
   StatusBadge,
+  BackButton,
 } from '~/components/app/common';
 import { MembershipDialogs, type MembershipAction } from '~/components/app/membership-dialogs';
 import { Icon } from '~/components/icons';
 import { Button } from '~/components/ui/button';
 import { PHOTO_ACCEPT, photoErrorText } from '~/components/app/photo-picker';
 import { ApiError } from '~/lib/api';
+import { parentHref } from '~/lib/back';
 import { addNote, getMember, listNotes, uploadMemberPhoto } from '~/lib/data';
 import { formatDate, formatDateTime, formatMoney } from '~/lib/format';
 import { pageTitle } from '~/lib/gym';
@@ -49,9 +51,9 @@ export default function MemberDetailPage() {
 
   return (
     <>
-      <a href="/admin/members" class="mb-4 inline-flex h-11 items-center gap-1 text-sm font-medium">
-        <Icon name="chevronLeft" class="size-4" /> Members
-      </a>
+      <div class="mb-4">
+        <BackButton href={parentHref('/admin/members')} label="Members" responsive />
+      </div>
       <Loading fallback={<LoadingBlock />}>
         <Title>{pageTitle(`${detail().firstName} ${detail().lastName}`)}</Title>
         <div class="grid gap-4 lg:grid-cols-[1fr_360px]">
