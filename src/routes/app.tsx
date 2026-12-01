@@ -1,5 +1,6 @@
 import { useLocation } from '@solidjs/router';
 import { For, Show, type ParentProps } from 'solid-js';
+import { ErrorBoundary } from '~/components/app/error-boundary';
 import { RoleGuard } from '~/components/app/role-guard';
 import { Icon, type IconName } from '~/components/icons';
 import { GYM_NAME } from '~/lib/gym';
@@ -33,7 +34,7 @@ export default function MemberLayout(props: ParentProps) {
             <span class="font-display text-lg font-bold tracking-wide uppercase">{GYM_NAME}</span>
           </header>
           <main class="flex-1 px-4 pt-2 pb-[calc(120px+env(safe-area-inset-bottom))]">
-            {props.children}
+            <ErrorBoundary compact>{props.children}</ErrorBoundary>
           </main>
           <nav
             aria-label="Main"

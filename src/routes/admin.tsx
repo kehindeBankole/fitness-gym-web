@@ -1,5 +1,6 @@
 import { useLocation } from '@solidjs/router';
 import { For, Show, type ParentProps } from 'solid-js';
+import { ErrorBoundary } from '~/components/app/error-boundary';
 import { RoleGuard } from '~/components/app/role-guard';
 import { Icon, type IconName } from '~/components/icons';
 import type { Role } from '~/lib/data/types';
@@ -133,7 +134,9 @@ export default function StaffLayout(props: ParentProps) {
         </header>
 
         <main class="mx-auto w-full max-w-6xl px-4 pt-6 pb-28 sm:px-6 lg:px-10 lg:py-10">
-          <Show when={me()}>{props.children}</Show>
+          <Show when={me()}>
+            <ErrorBoundary compact>{props.children}</ErrorBoundary>
+          </Show>
         </main>
         <BottomBar />
       </div>

@@ -131,7 +131,7 @@ function SheetBody(
         role="dialog"
         aria-modal="true"
         aria-labelledby="side-sheet-title"
-        class="absolute top-0 right-0 flex h-dvh w-[560px] max-w-full flex-col rounded-l-[24px] bg-card shadow-2xl will-change-transform motion-reduce:!transition-none"
+        class="absolute top-0 right-0 flex h-dvh w-[560px] max-w-full flex-col bg-card shadow-2xl will-change-transform motion-reduce:!transition-none"
         style={{
           transform: props.visible ? 'translateX(0)' : 'translateX(100%)',
           transition: `transform ${timing()}`,

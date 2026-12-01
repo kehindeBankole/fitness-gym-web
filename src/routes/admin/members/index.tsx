@@ -1,6 +1,15 @@
 import { Title } from '@solidjs/meta';
 import { useSearchParams } from '@solidjs/router';
-import { createEffect, createMemo, createSignal, For, Loading, refresh, Show } from 'solid-js';
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  For,
+  isPending,
+  Loading,
+  refresh,
+  Show,
+} from 'solid-js';
 import { toast } from 'solid-sonner';
 import { SideSheet } from '~/components/app/side-sheet';
 import { walkInResult, WalkInForm } from '~/components/app/walk-in-form';
@@ -73,8 +82,10 @@ export default function MembersList() {
   const [dirty, setDirty] = createSignal(false);
   let requestSheetClose: () => void = () => setSheetOpen(false);
   let scrollRestored = false;
-  const status = (): MemberFilter =>
-    filters.some((f) => f.value === params.status) ? (params.status as MemberFilter) : 'all';
+  // Local first so the chip responds at once; the URL follows for refresh and Back.
+  const [status, setStatus] = createSignal<MemberFilter>(() =>
+    filters.some((f) => f.value === params.status) ? (params.status as MemberFilter) : 'all',
+  );
   const [query, setQuery] = createSignal(() => (typeof params.q === 'string' ? params.q : ''));
   const q = createDebounced(query, '', 250);
   createEffect(
@@ -84,6 +95,7 @@ export default function MembersList() {
   const [page, setPage] = createSignal(1);
   const data = createMemo(() => listMembers(q(), status(), page(), PAGE_SIZE));
   const counts = createMemo(() => statusCounts());
+  const refreshing = () => isPending(() => data());
   createEffect(
     () => data().items.length,
     (n) => {
@@ -163,13 +175,14 @@ export default function MembersList() {
           class={cn(inputClass, 'pl-11')}
         />
       </div>
-      <div class="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
+      <div class="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
         <For each={filters}>
           {(f) => (
             <button
               onClick={() => {
-                setParams({ status: f.value === 'all' ? undefined : f.value });
+                setStatus(f.value);
                 setPage(1);
+                setParams({ status: f.value === 'all' ? undefined : f.value }, { replace: true });
               }}
               aria-pressed={status() === f.value ? 'true' : 'false'}
               class="h-10 shrink-0 rounded-full bg-card px-4 text-sm font-medium ring-1 ring-border transition-colors hover:bg-secondary aria-[pressed=true]:bg-primary aria-[pressed=true]:text-primary-foreground aria-[pressed=true]:ring-primary"
@@ -188,7 +201,13 @@ export default function MembersList() {
           when={data().items.length}
           fallback={<EmptyState title="No members match" body="Try another search or filter." />}
         >
-          <div class="overflow-hidden rounded-[20px] bg-card ring-1 ring-foreground/5">
+          <div
+            aria-busy={refreshing() ? 'true' : undefined}
+            class={[
+              'overflow-hidden rounded-[20px] bg-card ring-1 ring-foreground/5 transition-opacity duration-150',
+              refreshing() && 'opacity-50',
+            ]}
+          >
             <table class="w-full text-sm">
               <thead class="hidden border-b border-border text-left text-xs text-muted-foreground uppercase md:table-header-group">
                 <tr>

@@ -1,6 +1,6 @@
 import { createMemo, createSignal, For, Loading, Show } from 'solid-js';
 import { toast } from 'solid-sonner';
-import { bigButton, Field, LoadingBlock, selectClass, TextField } from '~/components/app/common';
+import { bigButton, Field, selectClass, TextField } from '~/components/app/common';
 import { PHOTO_MAX_BYTES, PhotoPicker, photoErrorText } from '~/components/app/photo-picker';
 import { Button } from '~/components/ui/button';
 import { ApiError } from '~/lib/api';
@@ -115,7 +115,13 @@ export function WalkInForm(props: WalkInFormProps) {
           <TextField form={v} name="ecPhone" label="Emergency contact phone" type="tel" optional />
         </div>
         <Field label="Plan agreed at the desk" for="planId" optional>
-          <Loading fallback={<LoadingBlock />}>
+          <Loading
+            fallback={
+              <select class={selectClass} disabled aria-label="Loading plans">
+                <option>Loading plans…</option>
+              </select>
+            }
+          >
             <select id="planId" name="planId" class={selectClass}>
               <option value="">No plan yet (member picks in the app)</option>
               <For each={plans()}>
