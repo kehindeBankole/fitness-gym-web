@@ -7,6 +7,10 @@ import { cn } from '~/lib/utils';
 
 export const bigButton = 'h-14 w-full rounded-full text-base font-semibold sm:w-auto sm:px-8';
 
+/** The one main action on a screen (Home): lime accent, dark text, 64px. */
+export const accentButton =
+  'h-16 w-full gap-2 rounded-full bg-lime text-lg font-semibold text-primary hover:bg-lime/85 sm:w-full';
+
 const statusTone: Record<MemberStatus, string> = {
   no_plan: 'bg-neutral/12 text-neutral',
   active: 'bg-success/12 text-success',

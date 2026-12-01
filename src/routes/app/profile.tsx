@@ -85,22 +85,30 @@ export default function Profile() {
         </Panel>
 
         <Panel title="Account">
-          <div class="grid gap-2">
-            <Button
-              as="a"
-              href="/app/password"
-              variant="outline"
-              class="h-12 justify-start gap-3 rounded-input"
-            >
-              <Icon name="user" /> Change password
-            </Button>
-            <Button
-              variant="outline"
-              class="h-12 justify-start gap-3 rounded-input"
-              onClick={() => void signOut()}
-            >
-              <Icon name="logOut" /> Log out
-            </Button>
+          <div class="grid">
+            <ul class="-mx-5 divide-y divide-border border-y border-border">
+              <li>
+                <a
+                  href="/app/password"
+                  class="flex h-14 items-center gap-3 px-5 font-medium hover:bg-secondary/40"
+                >
+                  <Icon name="key" class="size-5 text-muted-foreground" />
+                  <span class="flex-1">Change password</span>
+                  <Icon name="chevronRight" class="size-5 text-muted-foreground" />
+                </a>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  class="flex h-14 w-full items-center gap-3 px-5 text-left font-medium hover:bg-secondary/40"
+                  onClick={() => void signOut()}
+                >
+                  <Icon name="logOut" class="size-5 text-muted-foreground" />
+                  <span class="flex-1">Log out</span>
+                  <Icon name="chevronRight" class="size-5 text-muted-foreground" />
+                </button>
+              </li>
+            </ul>
             <Show
               when={ACCOUNT_DATA_ROUTES_READY}
               fallback={

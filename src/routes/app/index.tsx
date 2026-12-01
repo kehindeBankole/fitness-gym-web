@@ -1,7 +1,7 @@
 import { Title } from '@solidjs/meta';
 import type { JSX } from '@solidjs/web';
 import { createMemo, Loading, Match, Show, Switch } from 'solid-js';
-import { bigButton, LoadingBlock, Panel, StatusBadge } from '~/components/app/common';
+import { accentButton, bigButton, LoadingBlock, Panel, StatusBadge } from '~/components/app/common';
 import { Icon, type IconName } from '~/components/icons';
 import { Button } from '~/components/ui/button';
 import { myCheckIns } from '~/lib/data';
@@ -30,7 +30,8 @@ export default function MemberHome() {
             title="Choose your plan"
             body="Pick the plan you paid for at the gym. You can check in once the gym approves it."
             action={
-              <Button as="a" href="/app/plan" class={bigButton}>
+              <Button as="a" href="/app/plan" class={accentButton}>
+                <Icon name="list" class="size-6" />
                 Choose your plan
               </Button>
             }
@@ -176,7 +177,7 @@ function ActiveHome(props: { ms: Membership }) {
           Valid until <b>{formatDate(props.ms.endsAt)}</b>
         </p>
       </Panel>
-      <Button as="a" href="/app/check-in" class={cn(bigButton, 'h-16 gap-2 text-lg sm:w-full')}>
+      <Button as="a" href="/app/check-in" class={accentButton}>
         <Icon name="scan" class="size-6" />
         Check in
       </Button>

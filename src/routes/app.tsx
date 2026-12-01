@@ -32,29 +32,32 @@ export default function MemberLayout(props: ParentProps) {
             </span>
             <span class="font-display text-lg font-bold tracking-wide uppercase">{GYM_NAME}</span>
           </header>
-          <main class="flex-1 px-4 pt-2 pb-28">{props.children}</main>
+          <main class="flex-1 px-4 pt-2 pb-[calc(120px+env(safe-area-inset-bottom))]">
+            {props.children}
+          </main>
           <nav
             aria-label="Main"
-            class="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"
+            class="fixed inset-x-0 bottom-[calc(28px+env(safe-area-inset-bottom))] z-40 flex justify-center px-4"
           >
-            <ul class="mx-auto grid max-w-lg grid-cols-3">
+            <ul class="flex h-16 w-[343px] max-w-full items-center justify-between rounded-full bg-primary p-2 shadow-[0_8px_24px_-8px_rgb(17_24_39/0.45)]">
               <For each={tabs}>
                 {(t) => (
-                  <li>
+                  <li class="flex flex-1 justify-center">
                     <a
                       href={t.href}
+                      aria-label={t.label}
                       aria-current={active(t.href) ? 'page' : undefined}
-                      class="flex h-16 flex-col items-center justify-center gap-1 text-xs font-medium text-muted-foreground aria-[current=page]:text-foreground"
+                      class={cn(
+                        'inline-flex h-12 items-center justify-center gap-2 rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime',
+                        active(t.href)
+                          ? 'bg-lime px-4 text-primary'
+                          : 'w-12 text-white/72 hover:text-white',
+                      )}
                     >
-                      <span
-                        class={cn(
-                          'inline-flex h-7 w-12 items-center justify-center rounded-full transition-colors',
-                          active(t.href) && 'bg-lime text-primary',
-                        )}
-                      >
-                        <Icon name={t.icon} class="size-5" />
-                      </span>
-                      {t.label}
+                      <Icon name={t.icon} class="size-5 shrink-0" />
+                      <Show when={active(t.href)}>
+                        <span class="text-sm font-semibold">{t.label}</span>
+                      </Show>
                     </a>
                   </li>
                 )}
