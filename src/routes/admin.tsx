@@ -1,13 +1,11 @@
-import { useLocation, useNavigate } from '@solidjs/router';
-import { createSignal, For, Show, type ParentProps } from 'solid-js';
+import { useLocation } from '@solidjs/router';
+import { For, Show, type ParentProps } from 'solid-js';
 import { RoleGuard } from '~/components/app/role-guard';
 import { Icon, type IconName } from '~/components/icons';
-import { Button } from '~/components/ui/button';
-import { Dialog, DialogContent, DialogTitle } from '~/components/ui/dialog';
-import { logout } from '~/lib/data';
 import type { Role } from '~/lib/data/types';
 import { GYM_NAME } from '~/lib/gym';
-import { me, signedOut } from '~/lib/session';
+import { me } from '~/lib/session';
+import { AccountCard, isActivePath } from '~/components/app/staff-nav';
 import { cn } from '~/lib/utils';
 
 type NavItem = { href: string; label: string; icon: IconName; roles: Role[] };
@@ -29,13 +27,9 @@ const nav: NavItem[] = [
   { href: '/admin/announcements', label: 'Announcements', icon: 'megaphone', roles: ['admin'] },
 ];
 
-function NavLinks(props: { onNavigate?: () => void }) {
+function NavLinks() {
   const location = useLocation();
   const items = () => nav.filter((n) => n.roles.includes(me()?.user.role ?? 'member'));
-  const isActive = (href: string) =>
-    href === '/admin'
-      ? location.pathname === '/admin' || location.pathname === '/admin/'
-      : location.pathname.startsWith(href);
   return (
     <ul class="grid gap-1">
       <For each={items()}>
@@ -43,9 +37,8 @@ function NavLinks(props: { onNavigate?: () => void }) {
           <li>
             <a
               href={n.href}
-              onClick={() => props.onNavigate?.()}
-              aria-current={isActive(n.href) ? 'page' : undefined}
-              class="flex h-11 items-center gap-3 rounded-full px-4 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground aria-[current=page]:bg-lime aria-[current=page]:text-primary"
+              aria-current={isActivePath(location.pathname, n.href) ? 'page' : undefined}
+              class="flex h-11 items-center gap-3 rounded-[10px] px-4 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground aria-[current=page]:bg-lime aria-[current=page]:text-primary"
             >
               <Icon name={n.icon} class="size-[18px]" />
               {n.label}
@@ -54,6 +47,60 @@ function NavLinks(props: { onNavigate?: () => void }) {
         )}
       </For>
     </ul>
+  );
+}
+
+type Tab = { href: string; label: string; icon: IconName };
+const adminTabs: Tab[] = [
+  { href: '/admin', label: 'Overview', icon: 'layout' },
+  { href: '/admin/members', label: 'Members', icon: 'users' },
+  { href: '/admin/approvals', label: 'Approvals', icon: 'checkCircle' },
+  { href: '/admin/more', label: 'More', icon: 'menu' },
+];
+const staffTabs: Tab[] = [
+  { href: '/admin/today', label: 'Today', icon: 'list' },
+  { href: '/admin/members', label: 'Members', icon: 'users' },
+  { href: '/admin/check-in', label: 'Check in', icon: 'userCheck' },
+  { href: '/admin/more', label: 'More', icon: 'menu' },
+];
+
+function BottomBar() {
+  const location = useLocation();
+  const tabs = () => (me()?.user.role === 'admin' ? adminTabs : staffTabs);
+  const active = (href: string) => {
+    const path = location.pathname;
+    const inBar = tabs().some((t) => t.href !== '/admin/more' && isActivePath(path, t.href));
+    return href === '/admin/more' ? !inBar : isActivePath(path, href);
+  };
+  return (
+    <nav
+      aria-label="Dashboard"
+      class="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
+    >
+      <ul class="grid grid-cols-4">
+        <For each={tabs()}>
+          {(t) => (
+            <li>
+              <a
+                href={t.href}
+                aria-current={active(t.href) ? 'page' : undefined}
+                class="flex h-16 flex-col items-center justify-center gap-1 text-xs font-medium text-muted-foreground aria-[current=page]:text-foreground"
+              >
+                <span
+                  class={cn(
+                    'inline-flex h-7 w-12 items-center justify-center rounded-full transition-colors',
+                    active(t.href) && 'bg-lime text-primary',
+                  )}
+                >
+                  <Icon name={t.icon} class="size-5" />
+                </span>
+                {t.label}
+              </a>
+            </li>
+          )}
+        </For>
+      </ul>
+    </nav>
   );
 }
 
@@ -69,25 +116,6 @@ function Brand() {
 }
 
 export default function StaffLayout(props: ParentProps) {
-  const navigate = useNavigate();
-  const [menuOpen, setMenuOpen] = createSignal(false);
-  async function signOut() {
-    await logout();
-    signedOut();
-    navigate('/login', { replace: true });
-  }
-  const UserBlock = () => (
-    <div class="flex items-center justify-between gap-2 border-t border-border pt-4">
-      <div class="min-w-0">
-        <p class="truncate text-sm font-semibold">{me()?.user.email}</p>
-        <p class="text-xs text-muted-foreground capitalize">{me()?.user.role}</p>
-      </div>
-      <Button variant="ghost" size="icon-lg" aria-label="Log out" onClick={() => void signOut()}>
-        <Icon name="logOut" />
-      </Button>
-    </div>
-  );
-
   return (
     <RoleGuard roles={['staff', 'admin']}>
       <div class="min-h-dvh lg:grid lg:grid-cols-[248px_1fr]">
@@ -96,36 +124,17 @@ export default function StaffLayout(props: ParentProps) {
           <nav aria-label="Dashboard" class="flex-1">
             <NavLinks />
           </nav>
-          <UserBlock />
+          <AccountCard />
         </aside>
 
-        <header class="sticky top-0 z-30 flex items-center justify-between border-b border-border bg-card/95 px-4 py-3 backdrop-blur lg:hidden">
+        <header class="sticky top-0 z-30 flex items-center border-b border-border bg-card/95 px-4 py-3 backdrop-blur lg:hidden">
           <Brand />
-          <Button
-            variant="ghost"
-            size="icon-lg"
-            aria-label="Open menu"
-            onClick={() => setMenuOpen(true)}
-          >
-            <Icon name="menu" class="size-6" />
-          </Button>
         </header>
-        <Dialog open={menuOpen()} onOpenChange={setMenuOpen}>
-          <DialogContent class="top-0 left-auto right-0 h-dvh max-w-[300px] translate-x-0 translate-y-0 content-start rounded-none rounded-l-[24px] p-5 sm:max-w-[300px]">
-            <DialogTitle class="sr-only">Menu</DialogTitle>
-            <Brand />
-            <nav aria-label="Dashboard" class="mt-4">
-              <NavLinks onNavigate={() => setMenuOpen(false)} />
-            </nav>
-            <div class="mt-auto">
-              <UserBlock />
-            </div>
-          </DialogContent>
-        </Dialog>
 
-        <main class={cn('mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-10 lg:py-10')}>
+        <main class="mx-auto w-full max-w-6xl px-4 pt-6 pb-28 sm:px-6 lg:px-10 lg:py-10">
           <Show when={me()}>{props.children}</Show>
         </main>
+        <BottomBar />
       </div>
     </RoleGuard>
   );

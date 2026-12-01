@@ -13,10 +13,13 @@ const tabs: { href: string; label: string; icon: IconName }[] = [
 
 export default function MemberLayout(props: ParentProps) {
   const location = useLocation();
-  const active = (href: string) =>
-    href === '/app'
-      ? location.pathname === '/app' || location.pathname === '/app/'
-      : location.pathname.startsWith(href);
+  const active = (href: string) => {
+    const path = location.pathname;
+    if (href === '/app') return path === '/app' || path === '/app/' || path.startsWith('/app/plan');
+    if (href === '/app/profile')
+      return path.startsWith('/app/profile') || path.startsWith('/app/password');
+    return path.startsWith(href);
+  };
   const fullScreen = () => location.pathname.startsWith('/app/check-in');
 
   return (

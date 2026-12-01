@@ -1,5 +1,4 @@
-import { Title } from '@solidjs/meta';
-import { createMemo, createSignal, For, Loading, refresh, Show } from 'solid-js';
+import { createMemo, createSignal, For, Loading, Show } from 'solid-js';
 import { toast } from 'solid-sonner';
 import {
   EmptyState,
@@ -8,7 +7,6 @@ import {
   inputClass,
   LoadingBlock,
   MemberAvatar,
-  PageHeader,
   Panel,
   selectClass,
 } from '~/components/app/common';
@@ -21,52 +19,36 @@ import {
   DialogHeader,
   DialogTitle,
 } from '~/components/ui/dialog';
-import { approveMembership, listMembers, listPlans, rejectMembership } from '~/lib/data';
-import type { MemberListItem, Plan } from '~/lib/data/types';
+import { approveMembership, getMember, rejectMembership } from '~/lib/data';
+import type { Member, Plan } from '~/lib/data/types';
 import { createDebounced } from '~/lib/debounce';
-import { createFormErrors } from '~/lib/form';
 import { errorMessage, formatDate, formatDateTime, formatDuration, todayIso } from '~/lib/format';
-import { pageTitle } from '~/lib/gym';
+import { createFormErrors } from '~/lib/form';
 
-export default function Approvals() {
-  const pending = createMemo(() => listMembers('', 'pending', 1, 100));
-  const plans = createMemo(() => listPlans());
+/** Review one plan request: contact details, confirm or change the plan, set the start, approve or reject. */
+export function ApprovalReview(props: { memberId: string; plans: Plan[]; onDone: () => void }) {
+  const member = createMemo(() => getMember(props.memberId));
   return (
-    <>
-      <Title>{pageTitle('Approvals')}</Title>
-      <PageHeader
-        title="Approvals"
-        description="Check each plan request against what was agreed and paid at the desk, then approve or reject."
-      />
-      <Loading fallback={<LoadingBlock />}>
-        <Show
-          when={pending().items.length}
-          fallback={
-            <EmptyState
-              title="Nothing waiting"
-              body="Plan requests from members and walk-ins appear here."
-            />
-          }
-        >
-          <ul class="grid gap-4 lg:grid-cols-2">
-            <For each={pending().items}>
-              {(m) => (
-                <li>
-                  <ApprovalCard member={m} plans={plans()} onDone={() => refresh(pending)} />
-                </li>
-              )}
-            </For>
-          </ul>
-        </Show>
-      </Loading>
-    </>
+    <Loading
+      fallback={
+        <Panel>
+          <LoadingBlock />
+        </Panel>
+      }
+    >
+      <Show
+        when={member().status === 'pending' && member().currentMembership}
+        fallback={<EmptyState title="Nothing to review" body="This request was already handled." />}
+      >
+        <ReviewForm member={member()} plans={props.plans} onDone={props.onDone} />
+      </Show>
+    </Loading>
   );
 }
 
-function ApprovalCard(props: { member: MemberListItem; plans: Plan[]; onDone: () => void }) {
-  const ms = () => props.member.membership!;
-  const requestedPlanId = () => ms().planId;
-  const [planId, setPlanId] = createSignal(() => requestedPlanId());
+function ReviewForm(props: { member: Member; plans: Plan[]; onDone: () => void }) {
+  const ms = () => props.member.currentMembership!;
+  const [planId, setPlanId] = createSignal(() => ms().planId);
   const [startsAt, setStartsAt] = createSignal(todayIso());
   const [busy, setBusy] = createSignal(false);
   const [rejecting, setRejecting] = createSignal(false);
@@ -76,13 +58,11 @@ function ApprovalCard(props: { member: MemberListItem; plans: Plan[]; onDone: ()
     const d = debounced();
     return d.planId && d.startsAt ? approveMembership(ms().id, d.planId, d.startsAt, true) : null;
   });
-  const planChanged = () => planId() !== requestedPlanId();
+  const planChanged = () => planId() !== ms().planId;
   const v = createFormErrors({
     planId: [(x) => (x ? null : 'Pick a plan.')],
     startsAt: [(x) => (x ? null : 'Pick a start date.')],
   });
-  const planField = () => `plan-${props.member.id}`;
-  const startField = () => `start-${props.member.id}`;
 
   async function approve() {
     setBusy(true);
@@ -97,33 +77,51 @@ function ApprovalCard(props: { member: MemberListItem; plans: Plan[]; onDone: ()
     }
   }
 
+  const m = () => props.member;
   return (
-    <Panel class="h-full">
+    <Panel>
       <div class="flex items-center gap-3">
         <MemberAvatar
-          firstName={props.member.firstName}
-          lastName={props.member.lastName}
-          photoUrl={props.member.photoUrl}
-          class="size-14"
+          firstName={m().firstName}
+          lastName={m().lastName}
+          photoUrl={m().photoUrl}
+          class="size-16"
         />
-        <div class="min-w-0 flex-1">
+        <div class="min-w-0">
           <a
-            href={`/admin/members/${props.member.id}`}
-            class="block truncate text-lg font-semibold hover:underline"
+            href={`/admin/members/${m().id}`}
+            class="block text-xl font-semibold hover:underline [overflow-wrap:anywhere]"
           >
-            {props.member.firstName} {props.member.lastName}
+            {m().firstName} {m().lastName}
           </a>
-          <p class="truncate text-sm text-muted-foreground">
-            {[props.member.phone, props.member.email].filter(Boolean).join(' · ')}
-          </p>
+          <p class="text-sm text-muted-foreground">{m().memberNo}</p>
         </div>
       </div>
-      <p class="mt-3 text-xs text-muted-foreground">
-        Requested {formatDateTime(ms().requestedAt)} ·{' '}
-        <b class="text-foreground">{ms().planName}</b>
-      </p>
+      <dl class="mt-5 grid gap-3 rounded-input bg-muted p-4 text-sm sm:grid-cols-2">
+        <div>
+          <dt class="text-muted-foreground">Phone</dt>
+          <dd class="font-medium">{m().phone ?? '—'}</dd>
+        </div>
+        <div>
+          <dt class="text-muted-foreground">Email</dt>
+          <dd class="font-medium break-all">{m().email}</dd>
+        </div>
+        <div>
+          <dt class="text-muted-foreground">Requested</dt>
+          <dd class="font-medium">
+            {ms().planName} · {formatDateTime(ms().createdAt)}
+          </dd>
+        </div>
+        <div>
+          <dt class="text-muted-foreground">Emergency contact</dt>
+          <dd class="font-medium">
+            {[m().emergencyContactName, m().emergencyContactPhone].filter(Boolean).join(' · ') ||
+              '—'}
+          </dd>
+        </div>
+      </dl>
       <form
-        class="mt-4 grid gap-3"
+        class="mt-5 grid gap-4"
         {...v.formProps}
         onSubmit={(e) => {
           e.preventDefault();
@@ -133,15 +131,15 @@ function ApprovalCard(props: { member: MemberListItem; plans: Plan[]; onDone: ()
         <div class="grid gap-3 sm:grid-cols-2">
           <Field
             label="Plan"
-            for={planField()}
+            for="review-plan"
             error={v.error('planId')}
             hint={planChanged() ? 'Different from what the member picked.' : undefined}
           >
             <select
-              id={planField()}
+              id="review-plan"
               name="planId"
               aria-invalid={v.error('planId') ? 'true' : undefined}
-              aria-describedby={v.error('planId') ? errorId(planField()) : undefined}
+              aria-describedby={v.error('planId') ? errorId('review-plan') : undefined}
               class={selectClass}
               value={planId()}
               onChange={(e) => setPlanId(e.currentTarget.value)}
@@ -158,14 +156,14 @@ function ApprovalCard(props: { member: MemberListItem; plans: Plan[]; onDone: ()
               </For>
             </select>
           </Field>
-          <Field label="Starts" for={startField()} error={v.error('startsAt')}>
+          <Field label="Starts" for="review-start" error={v.error('startsAt')}>
             <input
-              id={startField()}
+              id="review-start"
               name="startsAt"
               type="date"
               value={startsAt()}
               aria-invalid={v.error('startsAt') ? 'true' : undefined}
-              aria-describedby={v.error('startsAt') ? errorId(startField()) : undefined}
+              aria-describedby={v.error('startsAt') ? errorId('review-start') : undefined}
               onInput={(e) => setStartsAt(e.currentTarget.value)}
               class={inputClass}
             />
@@ -197,7 +195,7 @@ function ApprovalCard(props: { member: MemberListItem; plans: Plan[]; onDone: ()
       </form>
       <RejectDialog
         open={rejecting()}
-        name={props.member.firstName}
+        name={m().firstName}
         onOpenChange={setRejecting}
         onReject={async (reason) => {
           try {

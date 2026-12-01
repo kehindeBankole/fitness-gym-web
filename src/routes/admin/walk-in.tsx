@@ -6,13 +6,18 @@ import { Icon } from '~/components/icons';
 import { Button } from '~/components/ui/button';
 import type { Member } from '~/lib/data/types';
 import { pageTitle } from '~/lib/gym';
+import { parentHref } from '~/lib/back';
 
 export default function WalkIn() {
   const [created, setCreated] = createSignal<Member | null>(null);
   return (
     <>
       <Title>{pageTitle('Walk-in')}</Title>
-      <PageHeader title="Walk-in" description="Register a new member at the desk." />
+      <PageHeader
+        title="Walk-in"
+        description="Register a new member at the desk."
+        back={{ href: parentHref('/admin/members'), label: 'Members', phoneOnly: true }}
+      />
       <div class="mx-auto max-w-2xl">
         <Show
           when={created()}

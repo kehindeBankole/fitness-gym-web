@@ -6,25 +6,10 @@ import { bigButton, LoadingBlock, Panel, StatusBadge, TextField } from '~/compon
 import { PHOTO_MAX_BYTES, PhotoPicker, photoErrorText } from '~/components/app/photo-picker';
 import { Icon } from '~/components/icons';
 import { Button } from '~/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '~/components/ui/dialog';
 import { ApiError } from '~/lib/api';
-import {
-  ACCOUNT_DATA_ROUTES_READY,
-  changePassword,
-  logout,
-  myCheckIns,
-  updateMe,
-  uploadMyPhoto,
-} from '~/lib/data';
+import { ACCOUNT_DATA_ROUTES_READY, logout, myCheckIns, updateMe, uploadMyPhoto } from '~/lib/data';
 import { errorMessage, formatDate, formatDateTime } from '~/lib/format';
-import { apiFieldErrors, createFormErrors, matches, password, phone, required } from '~/lib/form';
+import { apiFieldErrors, createFormErrors, phone, required } from '~/lib/form';
 import { pageTitle } from '~/lib/gym';
 import { loadMe, me, signedOut } from '~/lib/session';
 
@@ -33,7 +18,6 @@ export default function Profile() {
   const member = () => me()?.member ?? null;
   const ms = () => member()?.currentMembership ?? null;
   const visits = createMemo(() => myCheckIns());
-  const [pwOpen, setPwOpen] = createSignal(false);
 
   async function signOut() {
     await logout().catch(() => undefined);
@@ -103,9 +87,10 @@ export default function Profile() {
         <Panel title="Account">
           <div class="grid gap-2">
             <Button
+              as="a"
+              href="/app/password"
               variant="outline"
               class="h-12 justify-start gap-3 rounded-input"
-              onClick={() => setPwOpen(true)}
             >
               <Icon name="user" /> Change password
             </Button>
@@ -130,8 +115,6 @@ export default function Profile() {
           </div>
         </Panel>
       </div>
-
-      <PasswordDialog open={pwOpen()} onOpenChange={setPwOpen} />
     </>
   );
 }
@@ -245,91 +228,5 @@ function DetailsForm() {
         {saving() ? 'Saving…' : 'Save details'}
       </Button>
     </form>
-  );
-}
-
-function PasswordDialog(props: { open: boolean; onOpenChange: (open: boolean) => void }) {
-  const [error, setError] = createSignal<string | null>(null);
-  const v = createFormErrors({
-    current: [required('current password')],
-    next: [required('new password'), password],
-    repeat: [required('new password again'), matches('next')],
-  });
-  return (
-    <Dialog open={props.open} onOpenChange={(o) => props.onOpenChange(o)}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Change password</DialogTitle>
-          <DialogDescription>
-            You'll stay logged in here. Other devices are logged out.
-          </DialogDescription>
-        </DialogHeader>
-        <form
-          class="grid gap-4"
-          {...v.formProps}
-          onSubmit={(e) => {
-            e.preventDefault();
-            const form = e.currentTarget;
-            if (!v.validate(form)) return;
-            const data = new FormData(form);
-            setError(null);
-            changePassword(String(data.get('current')), String(data.get('next'))).then(
-              () => {
-                toast.success('Password changed');
-                form.reset();
-                props.onOpenChange(false);
-              },
-              (err: unknown) => {
-                const fields =
-                  err instanceof ApiError
-                    ? apiFieldErrors(err.body, {
-                        currentPassword: ['current', 'current password'],
-                        newPassword: ['next', 'new password'],
-                      })
-                    : {};
-                if (Object.keys(fields).length) v.fail(form, fields);
-                else
-                  setError(
-                    err instanceof ApiError ? errorMessage(err) : 'No connection. Try again.',
-                  );
-              },
-            );
-          }}
-        >
-          <TextField
-            form={v}
-            name="current"
-            label="Current password"
-            type="password"
-            autocomplete="current-password"
-          />
-          <TextField
-            form={v}
-            name="next"
-            label="New password"
-            type="password"
-            autocomplete="new-password"
-            hint="At least 8 characters."
-          />
-          <TextField
-            form={v}
-            name="repeat"
-            label="Repeat new password"
-            type="password"
-            autocomplete="new-password"
-          />
-          <Show when={error()}>
-            <p role="alert" class="rounded-input bg-danger/10 px-3.5 py-3 text-sm text-danger">
-              {error()}
-            </p>
-          </Show>
-          <DialogFooter>
-            <Button type="submit" class="h-12 rounded-full px-6">
-              Change password
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
   );
 }

@@ -55,11 +55,12 @@ export function PageHeader(props: {
   title: string;
   description?: string;
   actions?: JSX.Element;
-  back?: { href: string; label: string };
+  /** `phoneOnly`: a top-level page on desktop that sits under More on phones. */
+  back?: { href: string; label: string; phoneOnly?: boolean };
 }) {
   return (
     <div class="mb-6">
-      <Show when={props.back}>
+      <Show when={!props.back?.phoneOnly && props.back}>
         {(b) => (
           <div class="mb-4 hidden lg:block">
             <BackButton href={b().href} label={b().label} responsive />

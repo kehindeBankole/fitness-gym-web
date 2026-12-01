@@ -22,6 +22,7 @@ export default function AdminAnnouncements() {
       <Title>{pageTitle('Announcements')}</Title>
       <PageHeader
         title="Announcements"
+        back={{ href: '/admin/more', label: 'More', phoneOnly: true }}
         description="Posts show in the member app, pinned first."
         actions={
           <Show when={ANNOUNCEMENTS_READY}>

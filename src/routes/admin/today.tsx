@@ -7,6 +7,7 @@ import { Button } from '~/components/ui/button';
 import { listCheckIns } from '~/lib/data';
 import type { CheckInItem } from '~/lib/data/types';
 import { pageTitle } from '~/lib/gym';
+import { me } from '~/lib/session';
 import { cn } from '~/lib/utils';
 
 const POLL_MS = 10_000;
@@ -48,6 +49,11 @@ export default function Today() {
       <Title>{pageTitle('Today')}</Title>
       <PageHeader
         title="Today"
+        back={
+          me()?.user.role === 'admin'
+            ? { href: '/admin/more', label: 'More', phoneOnly: true }
+            : undefined
+        }
         description="Check-ins and refused attempts at the door. Updates every 10 seconds."
         actions={
           <Button as="a" href="/admin/check-in" class="h-11 gap-2 rounded-full px-5">

@@ -21,6 +21,7 @@ import type { ManualReason, MemberListItem as Member } from '~/lib/data/types';
 import { createDebounced } from '~/lib/debounce';
 import { errorMessage, formatDate } from '~/lib/format';
 import { pageTitle } from '~/lib/gym';
+import { me } from '~/lib/session';
 import { cn } from '~/lib/utils';
 
 const reasons: ManualReason[] = ['no_signal', 'phone_unavailable', 'app_problem', 'other'];
@@ -67,6 +68,11 @@ export default function ManualCheckIn() {
       <Title>{pageTitle('Manual check-in')}</Title>
       <PageHeader
         title="Manual check-in"
+        back={
+          me()?.user.role === 'admin'
+            ? { href: '/admin/today', label: 'Today', phoneOnly: true }
+            : undefined
+        }
         description="For members with no signal, no phone, or an app problem."
       />
       <div class="mx-auto grid max-w-2xl gap-4">

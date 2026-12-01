@@ -34,6 +34,7 @@ export default function DoorCode() {
       <Title>{pageTitle('Door code')}</Title>
       <PageHeader
         title="Door code"
+        back={{ href: '/admin/more', label: 'More', phoneOnly: true }}
         description="The QR poster members scan at the entrance, and where check-in works."
       />
       <Loading fallback={<LoadingBlock />}>
