@@ -134,7 +134,10 @@ function StaffPage() {
                       <Show when={s.createdBy}>
                         {(by) => (
                           <li>
-                            Added by {by().name} · {formatDate(s.createdAt)}
+                            {s.role === 'admin' && !madeAdminLater(s)
+                              ? 'Added as admin by'
+                              : 'Added by'}{' '}
+                            {by().name} · {formatDate(s.createdAt)}
                           </li>
                         )}
                       </Show>
