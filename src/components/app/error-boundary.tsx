@@ -3,24 +3,46 @@ import { Errored } from 'solid-js';
 import { Icon } from '~/components/icons';
 import { Button } from '~/components/ui/button';
 
-const RELOAD_KEY = 'gym.reloadedForStaleBuild';
+const RELOAD_KEY = 'gym.staleBuildReloadAt';
+const RELOAD_COOLDOWN_MS = 30_000;
 
-/** A newer deploy replaced the code files this tab was loaded with. */
+/**
+ * A newer deploy replaced the code files this tab was loaded with. Cloudflare Pages answers a
+ * missing file with index.html, so the browser reports a failed or wrong-type module import.
+ */
 export const isStaleBuild = (err: unknown) =>
-  /dynamically imported module|Importing a module script failed|error loading dynamically imported/i.test(
+  /dynamically imported module|Importing a module script failed|error loading dynamically imported|MIME type|Unable to preload CSS|Failed to fetch dynamically/i.test(
     String((err as { message?: unknown })?.message ?? err),
   );
 
-/** Reload once (per tab) to pick up the new deploy. Returns true when a reload started. */
+/** Reload to pick up the new deploy, at most once per 30 s so a real outage can't loop. */
 export function reloadForStaleBuild() {
   try {
-    if (sessionStorage.getItem(RELOAD_KEY)) return false;
-    sessionStorage.setItem(RELOAD_KEY, '1');
+    const last = Number(sessionStorage.getItem(RELOAD_KEY) ?? 0);
+    if (Date.now() - last < RELOAD_COOLDOWN_MS) return false;
+    sessionStorage.setItem(RELOAD_KEY, String(Date.now()));
   } catch {
     return false;
   }
-  location.reload();
+  if (lastClickedPath && lastClickedPath !== location.pathname + location.search) {
+    location.assign(lastClickedPath);
+  } else {
+    location.reload();
+  }
   return true;
+}
+
+let lastClickedPath: string | null = null;
+
+/** Remember in-app link clicks, so a stale-build reload lands on the page that was asked for. */
+export function trackNavigationTargets() {
+  const onClick = (e: MouseEvent) => {
+    const a = (e.target as Element | null)?.closest?.('a[href]');
+    if (!(a instanceof HTMLAnchorElement) || a.origin !== location.origin) return;
+    lastClickedPath = a.pathname + a.search;
+  };
+  document.addEventListener('click', onClick, true);
+  return () => document.removeEventListener('click', onClick, true);
 }
 
 export function ErrorScreen(props: { error: unknown; reset: () => void; compact?: boolean }) {
