@@ -1,4 +1,5 @@
 import { Title } from '@solidjs/meta';
+import { RoleGuard } from '~/components/app/role-guard';
 import { createMemo, createSignal, Loading, refresh, Show } from 'solid-js';
 import { toast } from 'solid-sonner';
 import { Field, inputClass, LoadingBlock, PageHeader, Panel } from '~/components/app/common';
@@ -19,7 +20,7 @@ import type { Gym } from '~/lib/data/types';
 import { errorMessage } from '~/lib/format';
 import { pageTitle } from '~/lib/gym';
 
-export default function DoorCode() {
+function DoorCodePage() {
   const gym = createMemo(() => getGym());
   const svg = createMemo(async () => {
     void gym().doorCode.version;
@@ -275,5 +276,13 @@ function LocationPanel(props: { gym: Gym; onSaved: () => void }) {
         </Button>
       </Panel>
     </div>
+  );
+}
+
+export default function DoorCode() {
+  return (
+    <RoleGuard roles={['admin']}>
+      <DoorCodePage />
+    </RoleGuard>
   );
 }

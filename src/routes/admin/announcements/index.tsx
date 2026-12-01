@@ -1,4 +1,5 @@
 import { Title } from '@solidjs/meta';
+import { RoleGuard } from '~/components/app/role-guard';
 import { createMemo, For, Loading, Show } from 'solid-js';
 import { EmptyState, LoadingBlock, PageHeader } from '~/components/app/common';
 import { Icon } from '~/components/icons';
@@ -15,7 +16,7 @@ const statusStyle: Record<AnnouncementStatus, string> = {
   draft: 'bg-secondary text-secondary-foreground',
 };
 
-export default function AdminAnnouncements() {
+function AdminAnnouncementsPage() {
   const items = createMemo(() => listAnnouncements(true));
   return (
     <>
@@ -100,5 +101,13 @@ export default function AdminAnnouncements() {
         </Show>
       </Loading>
     </>
+  );
+}
+
+export default function AdminAnnouncements() {
+  return (
+    <RoleGuard roles={['admin']}>
+      <AdminAnnouncementsPage />
+    </RoleGuard>
   );
 }

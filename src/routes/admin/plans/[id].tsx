@@ -1,4 +1,5 @@
 import { Title } from '@solidjs/meta';
+import { RoleGuard } from '~/components/app/role-guard';
 import { useNavigate, useParams } from '@solidjs/router';
 import { createMemo, Loading, Show } from 'solid-js';
 import { EmptyState, LoadingBlock, PageHeader, Panel } from '~/components/app/common';
@@ -7,7 +8,7 @@ import { listPlans } from '~/lib/data';
 import type { Plan } from '~/lib/data/types';
 import { pageTitle } from '~/lib/gym';
 
-export default function PlanPage() {
+function PlanContent() {
   const params = useParams<{ id: string }>();
   const navigate = useNavigate();
   const isNew = () => params.id === 'new';
@@ -31,5 +32,13 @@ export default function PlanPage() {
         </Show>
       </Loading>
     </>
+  );
+}
+
+export default function PlanPage() {
+  return (
+    <RoleGuard roles={['admin']}>
+      <PlanContent />
+    </RoleGuard>
   );
 }

@@ -1,4 +1,5 @@
 import { Title } from '@solidjs/meta';
+import { RoleGuard } from '~/components/app/role-guard';
 import { useSearchParams } from '@solidjs/router';
 import { createMemo, For, Loading, refresh, Show } from 'solid-js';
 import { ApprovalReview } from '~/components/app/approval-review';
@@ -10,7 +11,7 @@ import { formatDateTime } from '~/lib/format';
 import { pageTitle } from '~/lib/gym';
 import { cn } from '~/lib/utils';
 
-export default function Approvals() {
+function ApprovalsPage() {
   const [params] = useSearchParams<{ id: string }>();
   const pending = createMemo(() => listMembers('', 'pending', 1, 100));
   const plans = createMemo(() => listPlans());
@@ -91,5 +92,13 @@ function Row(props: { member: MemberListItem }) {
       </span>
       <Icon name="chevronRight" class="size-5 text-muted-foreground lg:hidden" />
     </span>
+  );
+}
+
+export default function Approvals() {
+  return (
+    <RoleGuard roles={['admin']}>
+      <ApprovalsPage />
+    </RoleGuard>
   );
 }

@@ -1,4 +1,5 @@
 import { Title } from '@solidjs/meta';
+import { RoleGuard } from '~/components/app/role-guard';
 import { createMemo, createSignal, For, Loading, refresh, Show } from 'solid-js';
 import { toast } from 'solid-sonner';
 import { EmptyState, LoadingBlock, PageHeader } from '~/components/app/common';
@@ -12,7 +13,7 @@ import { formatDuration, formatMoney } from '~/lib/format';
 import { pageTitle } from '~/lib/gym';
 import { cn } from '~/lib/utils';
 
-export default function Plans() {
+function PlansPage() {
   const [showArchived, setShowArchived] = createSignal(false);
   const plans = createMemo(() => listPlans(showArchived()));
   const [editing, setEditing] = createSignal<Plan | null>(null);
@@ -146,5 +147,13 @@ export default function Plans() {
         </div>
       </SideSheet>
     </>
+  );
+}
+
+export default function Plans() {
+  return (
+    <RoleGuard roles={['admin']}>
+      <PlansPage />
+    </RoleGuard>
   );
 }

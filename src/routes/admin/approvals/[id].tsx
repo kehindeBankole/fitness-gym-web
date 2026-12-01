@@ -1,4 +1,5 @@
 import { Title } from '@solidjs/meta';
+import { RoleGuard } from '~/components/app/role-guard';
 import { useNavigate, useParams } from '@solidjs/router';
 import { createMemo, Loading } from 'solid-js';
 import { ApprovalReview } from '~/components/app/approval-review';
@@ -6,7 +7,7 @@ import { LoadingBlock, PageHeader } from '~/components/app/common';
 import { listPlans } from '~/lib/data';
 import { pageTitle } from '~/lib/gym';
 
-export default function ApprovalPage() {
+function ApprovalContent() {
   const params = useParams<{ id: string }>();
   const navigate = useNavigate();
   const plans = createMemo(() => listPlans());
@@ -22,5 +23,13 @@ export default function ApprovalPage() {
         />
       </Loading>
     </>
+  );
+}
+
+export default function ApprovalPage() {
+  return (
+    <RoleGuard roles={['admin']}>
+      <ApprovalContent />
+    </RoleGuard>
   );
 }

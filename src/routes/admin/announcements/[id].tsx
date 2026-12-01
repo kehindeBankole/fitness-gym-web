@@ -1,4 +1,5 @@
 import { Title } from '@solidjs/meta';
+import { RoleGuard } from '~/components/app/role-guard';
 import { useNavigate, useParams } from '@solidjs/router';
 import { createMemo, createSignal, For, Loading, Show } from 'solid-js';
 import { toast } from 'solid-sonner';
@@ -24,7 +25,7 @@ const blank = {
   publishAt: null,
 } as const;
 
-export default function AnnouncementEditorPage() {
+function AnnouncementEditorContent() {
   const params = useParams<{ id: string }>();
   const existing = createMemo(() =>
     params.id === 'new' ? Promise.resolve(null) : getAnnouncement(params.id),
@@ -295,5 +296,13 @@ function Toggle(props: {
         class="relative mt-0.5 h-7 w-12 shrink-0 cursor-pointer appearance-none rounded-full bg-secondary transition-colors before:absolute before:top-1 before:left-1 before:size-5 before:rounded-full before:bg-white before:shadow before:transition-transform checked:bg-primary checked:before:translate-x-5 motion-reduce:transition-none motion-reduce:before:transition-none disabled:cursor-not-allowed"
       />
     </label>
+  );
+}
+
+export default function AnnouncementEditorPage() {
+  return (
+    <RoleGuard roles={['admin']}>
+      <AnnouncementEditorContent />
+    </RoleGuard>
   );
 }
