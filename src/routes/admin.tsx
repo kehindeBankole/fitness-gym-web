@@ -59,8 +59,8 @@ const adminTabs: Tab[] = [
 ];
 const staffTabs: Tab[] = [
   { href: '/admin/today', label: 'Today', icon: 'list' },
-  { href: '/admin/members', label: 'Members', icon: 'users' },
   { href: '/admin/check-in', label: 'Check in', icon: 'userCheck' },
+  { href: '/admin/walk-in', label: 'Walk-in', icon: 'userPlus' },
   { href: '/admin/more', label: 'More', icon: 'menu' },
 ];
 

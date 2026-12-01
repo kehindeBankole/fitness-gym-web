@@ -115,6 +115,11 @@ export default function MembersList() {
       <Title>{pageTitle('Members')}</Title>
       <PageHeader
         title="Members"
+        back={
+          me()?.user.role === 'staff'
+            ? { href: '/admin/more', label: 'More', phoneOnly: true }
+            : undefined
+        }
         actions={
           <>
             <Show when={me()?.user.role === 'admin'}>

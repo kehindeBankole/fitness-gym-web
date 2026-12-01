@@ -6,6 +6,7 @@ import { Icon } from '~/components/icons';
 import { Button } from '~/components/ui/button';
 import type { Member } from '~/lib/data/types';
 import { pageTitle } from '~/lib/gym';
+import { me } from '~/lib/session';
 import { parentHref } from '~/lib/back';
 
 export default function WalkIn() {
@@ -16,7 +17,11 @@ export default function WalkIn() {
       <PageHeader
         title="Walk-in"
         description="Register a new member at the desk."
-        back={{ href: parentHref('/admin/members'), label: 'Members', phoneOnly: true }}
+        back={
+          me()?.user.role === 'admin'
+            ? { href: parentHref('/admin/members'), label: 'Members', phoneOnly: true }
+            : undefined
+        }
       />
       <div class="mx-auto max-w-2xl">
         <Show
