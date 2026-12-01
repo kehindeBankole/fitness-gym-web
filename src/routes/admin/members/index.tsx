@@ -7,9 +7,12 @@ import {
   For,
   isPending,
   Loading,
+  onSettled,
   refresh,
   Show,
 } from 'solid-js';
+import { FilterChooser } from '~/components/app/filter-chooser';
+import { Segmented } from '~/components/app/segmented';
 import { toast } from 'solid-sonner';
 import { SideSheet } from '~/components/app/side-sheet';
 import { walkInResult, WalkInForm } from '~/components/app/walk-in-form';
@@ -31,6 +34,10 @@ import { formatDate } from '~/lib/format';
 import { pageTitle } from '~/lib/gym';
 import { me } from '~/lib/session';
 import { cn } from '~/lib/utils';
+
+const desktopPrimary: MemberFilter[] = ['all', 'active', 'pending', 'no_plan', 'expired'];
+const phonePrimary: MemberFilter[] = ['all', 'active', 'pending'];
+const labelOf = (v: MemberFilter) => filters.find((f) => f.value === v)?.label ?? v;
 
 const filters: { value: MemberFilter; label: string }[] = [
   { value: 'all', label: 'All' },
@@ -95,6 +102,29 @@ export default function MembersList() {
   const [page, setPage] = createSignal(1);
   const data = createMemo(() => listMembers(q(), status(), page(), PAGE_SIZE));
   const counts = createMemo(() => statusCounts());
+  const [moreAnchor, setMoreAnchor] = createSignal<HTMLElement | null>(null);
+  const [wide, setWide] = createSignal(window.matchMedia('(min-width: 768px)').matches);
+  onSettled(() => {
+    const mq = window.matchMedia('(min-width: 768px)');
+    const update = () => setWide(mq.matches);
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  });
+  // Desktop: 5 segments + More. Phone: 3 segments + More, labels only.
+  const segmentLabel: Partial<Record<MemberFilter, string>> = { no_plan: 'No plan' };
+  const primary = () =>
+    (wide() ? desktopPrimary : phonePrimary).map((v) => ({
+      value: v,
+      label: segmentLabel[v] ?? labelOf(v),
+    }));
+  const secondary = () =>
+    filters.filter((f) => !(wide() ? desktopPrimary : phonePrimary).includes(f.value));
+  const moreSelected = () => secondary().some((f) => f.value === status());
+  function pick(v: MemberFilter) {
+    setStatus(v);
+    setPage(1);
+    setParams({ status: v === 'all' ? undefined : v }, { replace: true });
+  }
   const refreshing = () => isPending(() => data());
   createEffect(
     () => data().items.length,
@@ -175,26 +205,41 @@ export default function MembersList() {
           class={cn(inputClass, 'pl-11')}
         />
       </div>
-      <div class="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
-        <For each={filters}>
-          {(f) => (
-            <button
-              onClick={() => {
-                setStatus(f.value);
-                setPage(1);
-                setParams({ status: f.value === 'all' ? undefined : f.value }, { replace: true });
-              }}
-              aria-pressed={status() === f.value ? 'true' : 'false'}
-              class="h-10 shrink-0 rounded-full bg-card px-4 text-sm font-medium ring-1 ring-border transition-colors hover:bg-secondary aria-[pressed=true]:bg-primary aria-[pressed=true]:text-primary-foreground aria-[pressed=true]:ring-primary"
-            >
-              {f.label}
-              <Loading fallback={null}>
-                <span class="ml-1.5 tabular-nums opacity-70">{counts()[f.value]}</span>
-              </Loading>
-            </button>
-          )}
-        </For>
-      </div>
+      <Loading
+        fallback={
+          <div class="mb-4 h-[46px] rounded-[12px] border border-border bg-surface-muted" />
+        }
+      >
+        <div class="mb-4">
+          <Segmented
+            label="Filter members"
+            showCounts={wide()}
+            segments={primary().map((f) => ({ ...f, count: counts()[f.value] }))}
+            value={status()}
+            onChange={pick}
+            more={{
+              label: moreSelected() ? labelOf(status()) : 'More',
+              count: moreSelected() ? counts()[status()] : undefined,
+              selected: moreSelected(),
+              onOpen: (el) => setMoreAnchor(el),
+            }}
+          />
+        </div>
+        <Show when={moreAnchor()}>
+          <FilterChooser
+            title="Filter members"
+            anchor={moreAnchor()}
+            phone={!wide()}
+            options={secondary().map((f) => ({ ...f, count: counts()[f.value] }))}
+            value={status()}
+            onPick={(v) => {
+              setMoreAnchor(null);
+              pick(v);
+            }}
+            onClose={() => setMoreAnchor(null)}
+          />
+        </Show>
+      </Loading>
 
       <Loading fallback={<LoadingBlock />}>
         <Show

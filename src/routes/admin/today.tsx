@@ -1,5 +1,6 @@
 import { Title } from '@solidjs/meta';
 import { createSignal, For, onSettled, Show } from 'solid-js';
+import { Segmented } from '~/components/app/segmented';
 import { CheckInRowItem } from '~/components/app/check-in-row';
 import { EmptyState, LoadingBlock, PageHeader, Panel } from '~/components/app/common';
 import { Icon } from '~/components/icons';
@@ -8,7 +9,6 @@ import { listCheckIns } from '~/lib/data';
 import type { CheckInItem } from '~/lib/data/types';
 import { pageTitle } from '~/lib/gym';
 import { me } from '~/lib/session';
-import { cn } from '~/lib/utils';
 
 const POLL_MS = 10_000;
 const isRefused = (r: CheckInItem) => r.result === 'denied' || r.result === 'invalid';
@@ -61,27 +61,18 @@ export default function Today() {
           </Button>
         }
       />
-      <div class="mb-4 flex flex-wrap items-center gap-2" role="tablist" aria-label="Filter">
-        <For each={['all', 'refused'] as const}>
-          {(f) => (
-            <button
-              role="tab"
-              aria-selected={filter() === f ? 'true' : 'false'}
-              onClick={() => setFilter(f)}
-              class={cn(
-                'h-10 rounded-full px-4 text-sm font-medium ring-1 ring-border transition-colors',
-                filter() === f
-                  ? 'bg-primary text-primary-foreground ring-primary'
-                  : 'bg-card hover:bg-secondary',
-              )}
-            >
-              {f === 'all' ? 'All' : 'Refused'}
-              <Show when={f === 'refused' && rows()}>
-                <span class="ml-1.5 tabular-nums opacity-70">{refusedCount()}</span>
-              </Show>
-            </button>
-          )}
-        </For>
+      <div class="mb-4 grid gap-2 sm:max-w-sm">
+        <Segmented
+          label="Show"
+          showCounts={!!rows()}
+          class="sm:[&_span.tabular-nums]:inline [&_span.tabular-nums]:hidden"
+          segments={[
+            { value: 'all', label: 'All', count: rows()?.length },
+            { value: 'refused', label: 'Refused', count: refusedCount() },
+          ]}
+          value={filter()}
+          onChange={setFilter}
+        />
         <Show when={failed()}>
           <span role="status" class="text-sm text-danger">
             Can't reach the server. Retrying…
