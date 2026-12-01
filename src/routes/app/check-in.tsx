@@ -116,7 +116,7 @@ export default function CheckIn() {
               message={
                 st().failure === 'denied'
                   ? 'Check-in needs your location. Turn it on for this site, then try again.'
-                  : 'Your phone could not find your location. Move closer to the entrance and try again.'
+                  : "Your phone didn't share a location. Check that Location Services is on for your browser, then try again."
               }
               primary={{ label: 'Try again', onClick: retry }}
               secondary={{ label: 'Ask staff to check me in', onClick: askStaff }}
@@ -124,12 +124,12 @@ export default function CheckIn() {
               <ol
                 class={cn(
                   'mt-6 grid w-full max-w-xs gap-2 rounded-input bg-card p-4 text-left text-sm',
-                  st().failure !== 'denied' && 'hidden',
+                  st().failure === 'timeout' && 'hidden',
                 )}
               >
                 <li>
-                  <b>iPhone:</b> Settings → Privacy &amp; Security → Location Services → Safari →
-                  While Using.
+                  <b>iPhone:</b> Settings → Privacy &amp; Security → Location Services → Safari or
+                  Chrome → While Using, with Precise Location on.
                 </li>
                 <li>
                   <b>Android:</b> tap the icon left of the address bar → Permissions → Location →

@@ -8,12 +8,7 @@ export class LocationError extends Error {
   }
 }
 
-const TIMEOUT_MS = 15_000;
-
-export function getPosition(): Promise<Position> {
-  if (typeof navigator === 'undefined' || !navigator.geolocation) {
-    return Promise.reject(new LocationError('unsupported'));
-  }
+function locate(options: PositionOptions): Promise<Position> {
   return new Promise((resolve, reject) => {
     navigator.geolocation.getCurrentPosition(
       (pos) =>
@@ -31,7 +26,20 @@ export function getPosition(): Promise<Position> {
               : 'unavailable';
         reject(new LocationError(failure));
       },
-      { enableHighAccuracy: true, timeout: TIMEOUT_MS, maximumAge: 0 },
+      options,
     );
   });
+}
+
+/** Tries a precise GPS fix first, then falls back to the phone's standard (Wi-Fi/cell) location. */
+export async function getPosition(): Promise<Position> {
+  if (typeof navigator === 'undefined' || !navigator.geolocation) {
+    throw new LocationError('unsupported');
+  }
+  try {
+    return await locate({ enableHighAccuracy: true, timeout: 10_000, maximumAge: 0 });
+  } catch (err) {
+    if (err instanceof LocationError && err.failure === 'denied') throw err;
+    return locate({ enableHighAccuracy: false, timeout: 10_000, maximumAge: 60_000 });
+  }
 }
