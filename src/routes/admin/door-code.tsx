@@ -234,7 +234,7 @@ function LocationPanel(props: { gym: Gym; onSaved: () => void }) {
           </Field>
         </div>
         <div class="mt-4">
-          <label for="radius" class="flex justify-between text-sm font-medium">
+          <label for="radius" class="flex justify-between text-[13px] leading-[18px] font-medium">
             Check-in radius <span class="tabular-nums">{radius()} m</span>
           </label>
           <input

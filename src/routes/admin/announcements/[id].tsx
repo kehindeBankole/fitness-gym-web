@@ -109,7 +109,7 @@ function Editor(props: { initial: Announcement | null }) {
               />
             </Field>
             <div class="grid gap-1.5">
-              <span id="body-label" class="text-sm font-medium">
+              <span id="body-label" class="text-[13px] leading-[18px] font-medium">
                 Post
               </span>
               <RichText
@@ -120,7 +120,7 @@ function Editor(props: { initial: Announcement | null }) {
               />
             </div>
             <div class="grid gap-1.5">
-              <span class="text-sm font-medium">
+              <span class="text-[13px] leading-[18px] font-medium">
                 Cover photo <span class="font-normal text-muted-foreground">(optional)</span>
               </span>
               <Show

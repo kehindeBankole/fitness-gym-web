@@ -367,7 +367,7 @@ function CancelForm(props: Props) {
         aria-invalid={aria(v, 'reason').invalid}
         aria-describedby={aria(v, 'reason').describedBy}
       >
-        <legend class="mb-1.5 text-sm font-medium">Reason</legend>
+        <legend class="mb-1.5 text-[13px] leading-[18px] font-medium">Reason</legend>
         <For each={cancelReasons}>
           {(r) => (
             <label

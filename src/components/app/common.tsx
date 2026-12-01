@@ -99,7 +99,7 @@ export function Field(
 ) {
   return (
     <div class="grid gap-1.5">
-      <label for={props.for} class="text-sm font-medium">
+      <label for={props.for} class="text-[13px] leading-[18px] font-medium">
         {props.label}
         <Show when={props.optional}>
           <span class="font-normal text-muted-foreground"> (optional)</span>

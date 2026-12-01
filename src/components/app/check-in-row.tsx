@@ -69,7 +69,11 @@ export function CheckInRowItem(props: { row: MemberCheckIn | CheckInItem; showDa
       <div class="min-w-0 flex-1">
         <Show when={who()}>
           {(m) => (
-            <a href={`/admin/members/${m().id}`} class="block truncate font-medium hover:underline">
+            <a
+              href={`/admin/members/${m().id}`}
+              title={`${m().firstName} ${m().lastName}`}
+              class="block truncate font-medium hover:underline"
+            >
               {m().firstName} {m().lastName}
             </a>
           )}
