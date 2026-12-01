@@ -1,5 +1,5 @@
 import type { JSX } from '@solidjs/web';
-import { Errored } from 'solid-js';
+import { Errored, onSettled } from 'solid-js';
 import { Icon } from '~/components/icons';
 import { Button } from '~/components/ui/button';
 
@@ -46,7 +46,9 @@ export function trackNavigationTargets() {
 }
 
 export function ErrorScreen(props: { error: unknown; reset: () => void; compact?: boolean }) {
-  if (isStaleBuild(props.error)) reloadForStaleBuild();
+  onSettled(() => {
+    if (isStaleBuild(props.error)) reloadForStaleBuild();
+  });
   return (
     <section
       role="alert"
@@ -84,7 +86,7 @@ export function ErrorScreen(props: { error: unknown; reset: () => void; compact?
 export function ErrorBoundary(props: { children: JSX.Element; compact?: boolean }) {
   return (
     <Errored
-      fallback={(err, reset) => <ErrorScreen error={err} reset={reset} compact={props.compact} />}
+      fallback={(err, reset) => <ErrorScreen error={err()} reset={reset} compact={props.compact} />}
     >
       {props.children}
     </Errored>

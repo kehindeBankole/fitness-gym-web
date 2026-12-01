@@ -147,6 +147,7 @@ export type Gym = {
   name: string;
   lat: number | null;
   lng: number | null;
+  locationName: string | null;
   radiusM: number;
   checkInReady: boolean;
   doorCode: { code: string; url: string; version: number };

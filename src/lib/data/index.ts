@@ -222,8 +222,22 @@ export function changePlan(
 }
 
 export const getGym = () => api<Gym>('/gym');
-export const updateGym = (p: { lat: number; lng: number; radiusM: number }) =>
-  api<Gym>('/gym', patch(p));
+export const updateGym = (p: {
+  lat: number;
+  lng: number;
+  locationName: string;
+  radiusM: number;
+}) => api<Gym>('/gym', patch(p));
+export type PlaceResult = { name: string; address: string; lat: number; lng: number };
+export const searchPlaces = (q: string, near?: { lat: number; lng: number }, signal?: AbortSignal) => {
+  const params = new URLSearchParams({ q });
+  if (near) {
+    params.set('lat', String(near.lat));
+    params.set('lng', String(near.lng));
+  }
+  return api<PlaceResult[]>(`/gym/places?${params}`, { signal });
+};
+export const resetGymLocation = () => api<Gym>('/gym/location', { method: 'DELETE' });
 export const rotateDoorCode = () =>
   api<Gym['doorCode']>('/gym/door-code/rotate', { method: 'POST' });
 export const doorCodeSvg = () => apiBlob('/gym/door-code?format=svg');

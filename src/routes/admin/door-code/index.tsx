@@ -2,7 +2,7 @@ import { Title } from '@solidjs/meta';
 import { RoleGuard } from '~/components/app/role-guard';
 import { createMemo, createSignal, Loading, refresh, Show } from 'solid-js';
 import { toast } from 'solid-sonner';
-import { Field, inputClass, LoadingBlock, PageHeader, Panel } from '~/components/app/common';
+import { LoadingBlock, PageHeader, Panel } from '~/components/app/common';
 import { SetLocationBanner } from '~/components/app/set-location-banner';
 import { Icon } from '~/components/icons';
 import { Button } from '~/components/ui/button';
@@ -14,8 +14,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from '~/components/ui/dialog';
-import { getPosition } from '~/lib/check-in/geolocation';
-import { doorCodeSvg, getGym, rotateDoorCode, updateGym } from '~/lib/data';
+import { useNavigate } from '@solidjs/router';
+import {
+  LocationEditor,
+  LocationSummary,
+  ResetLocationDialog,
+} from '~/components/app/gym-location';
+import { doorCodeSvg, getGym, rotateDoorCode } from '~/lib/data';
 import type { Gym } from '~/lib/data/types';
 import { errorMessage } from '~/lib/format';
 import { pageTitle } from '~/lib/gym';
@@ -27,8 +32,15 @@ function DoorCodePage() {
     return (await doorCodeSvg()).text();
   });
   const [confirming, setConfirming] = createSignal(false);
-  const scrollToLocation = () =>
+  const [editing, setEditing] = createSignal<false | 'edit' | 'name'>(false);
+  const [resetting, setResetting] = createSignal(false);
+  const navigate = useNavigate();
+  const desktop = () => window.matchMedia('(min-width: 1024px)').matches;
+  const startEdit = (focusName: boolean) => {
+    if (!desktop()) return navigate(`/admin/door-code/location${focusName ? '?focus=name' : ''}`);
+    setEditing(focusName ? 'name' : 'edit');
     document.getElementById('location')?.scrollIntoView({ behavior: 'smooth' });
+  };
 
   return (
     <>
@@ -40,7 +52,7 @@ function DoorCodePage() {
       />
       <Loading fallback={<LoadingBlock />}>
         <Show when={!gym().checkInReady}>
-          <SetLocationBanner onSetLocation={scrollToLocation} />
+          <SetLocationBanner onSetLocation={() => startEdit(false)} />
         </Show>
         <div class="grid gap-4 lg:grid-cols-[minmax(0,420px)_1fr]">
           <Panel title="Poster">
@@ -70,7 +82,29 @@ function DoorCodePage() {
               Void and make a new code
             </Button>
           </Panel>
-          <LocationPanel gym={gym()} onSaved={() => refresh(gym)} />
+          <div id="location" class="scroll-mt-6">
+            <Panel title="Gym location">
+              <LocationCard
+                gym={gym()}
+                editing={editing()}
+                onEdit={startEdit}
+                onCancel={() => setEditing(false)}
+                onSaved={() => {
+                  setEditing(false);
+                  refresh(gym);
+                }}
+                onReset={() => setResetting(true)}
+              />
+            </Panel>
+          </div>
+          <ResetLocationDialog
+            open={resetting()}
+            onOpenChange={setResetting}
+            onDone={() => {
+              setEditing(false);
+              refresh(gym);
+            }}
+          />
         </div>
         <Dialog open={confirming()} onOpenChange={setConfirming}>
           <DialogContent>
@@ -148,135 +182,47 @@ h1{font-size:56px;margin:0 0 24px;text-transform:uppercase;letter-spacing:.04em}
   w.onload = () => w.print();
 }
 
-const FALLBACK = { lat: 6.5244, lng: 3.3792 };
-
-function LocationPanel(props: { gym: Gym; onSaved: () => void }) {
-  const [lat, setLat] = createSignal<number | null>(() => props.gym.lat);
-  const [lng, setLng] = createSignal<number | null>(() => props.gym.lng);
-  const [radius, setRadius] = createSignal(() => props.gym.radiusM);
-  const [locating, setLocating] = createSignal(false);
-  const [saving, setSaving] = createSignal(false);
-  const center = () => ({ lat: lat() ?? FALLBACK.lat, lng: lng() ?? FALLBACK.lng });
-  const mapUrl = () => {
-    const d = 0.004;
-    const c = center();
-    const marker = lat() != null && lng() != null ? `&marker=${c.lat},${c.lng}` : '';
-    return `https://www.openstreetmap.org/export/embed.html?bbox=${c.lng - d},${c.lat - d},${c.lng + d},${c.lat + d}&layer=mapnik${marker}`;
-  };
-
+function LocationCard(props: {
+  gym: Gym;
+  editing: false | 'edit' | 'name';
+  onEdit: (focusName: boolean) => void;
+  onCancel: () => void;
+  onSaved: () => void;
+  onReset: () => void;
+}) {
+  const hasLocation = () => props.gym.lat != null && props.gym.lng != null;
   return (
-    <div id="location" class="scroll-mt-6">
-      <Panel title="Gym location">
-        <div class="relative overflow-hidden rounded-input ring-1 ring-border">
-          <iframe
-            title="Map of the gym location"
-            src={mapUrl()}
-            class="aspect-[4/3] w-full"
-            loading="lazy"
-          />
-          <Show when={lat() != null}>
-            <span
-              aria-hidden="true"
-              class="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-success bg-success/15"
-              style={{ width: `${((radius() * 2) / 890) * 100}%`, 'aspect-ratio': '1' }}
-            />
-          </Show>
-        </div>
-        <Button
-          variant="outline"
-          class="mt-3 h-12 w-full gap-2 rounded-full"
-          disabled={locating()}
-          onClick={async () => {
-            setLocating(true);
-            try {
-              const p = await getPosition();
-              setLat(p.lat);
-              setLng(p.lng);
-              toast.success(`Location found (±${p.accuracyM} m). Save to use it.`);
-            } catch {
-              toast.error(
-                "Couldn't get your location. Allow location for this site and try again.",
-              );
-            } finally {
-              setLocating(false);
-            }
-          }}
-        >
-          <Icon name="locate" class="size-4" />{' '}
-          {locating() ? 'Finding you…' : 'Use my current location'}
-        </Button>
-        <div class="mt-4 grid grid-cols-2 gap-3">
-          <Field label="Latitude" for="lat">
-            <input
-              id="lat"
-              type="number"
-              step="0.000001"
-              min="-90"
-              max="90"
-              value={lat() ?? ''}
-              onChange={(e) =>
-                setLat(e.currentTarget.value === '' ? null : Number(e.currentTarget.value))
-              }
-              class={inputClass}
-            />
-          </Field>
-          <Field label="Longitude" for="lng">
-            <input
-              id="lng"
-              type="number"
-              step="0.000001"
-              min="-180"
-              max="180"
-              value={lng() ?? ''}
-              onChange={(e) =>
-                setLng(e.currentTarget.value === '' ? null : Number(e.currentTarget.value))
-              }
-              class={inputClass}
-            />
-          </Field>
-        </div>
-        <div class="mt-4">
-          <label for="radius" class="flex justify-between text-[13px] leading-[18px] font-medium">
-            Check-in radius <span class="tabular-nums">{radius()} m</span>
-          </label>
-          <input
-            id="radius"
-            type="range"
-            min="50"
-            max="300"
-            step="10"
-            value={radius()}
-            onInput={(e) => setRadius(Number(e.currentTarget.value))}
-            class="mt-3 w-full accent-primary"
-          />
-          <p class="mt-1 text-xs text-muted-foreground">
-            Members must be within this distance of the entrance. 50 to 300 m.
-          </p>
-        </div>
-        <Button
-          class="mt-5 h-12 w-full rounded-full"
-          disabled={lat() == null || lng() == null}
-          loading={saving()}
-          onClick={async () => {
-            const la = lat();
-            const ln = lng();
-            if (la == null || ln == null) return;
-            setSaving(true);
-            try {
-              await updateGym({ lat: la, lng: ln, radiusM: radius() });
-              toast.success('Location saved. Door check-in is on.');
-              props.onSaved();
-            } catch (err) {
-              toast.error(errorMessage(err));
-            } finally {
-              setSaving(false);
-            }
-          }}
-        >
-          Save location
-        </Button>
-      </Panel>
-    </div>
+    <Show
+      when={!props.editing}
+      fallback={
+        <LocationEditor
+          gym={props.gym}
+          focusName={props.editing === 'name'}
+          onCancel={props.onCancel}
+          onSaved={props.onSaved}
+        />
+      }
+    >
+      <Show
+        when={hasLocation()}
+        fallback={
+          <div class="grid justify-items-center gap-3 rounded-input border border-dashed border-border px-6 py-10 text-center">
+            <span class="inline-flex size-12 items-center justify-center rounded-full bg-surface-muted">
+              <Icon name="mapPin" class="size-6" />
+            </span>
+            <p class="font-medium">No location set</p>
+            <p class="max-w-xs text-sm text-muted-foreground">
+              Set where the entrance is so members can check in at the door.
+            </p>
+            <Button class="mt-1 h-12 rounded-full px-6" onClick={() => props.onEdit(false)}>
+              Set location
+            </Button>
+          </div>
+        }
+      >
+        <LocationSummary gym={props.gym} onChange={props.onEdit} onReset={props.onReset} />
+      </Show>
+    </Show>
   );
 }
 
