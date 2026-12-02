@@ -22,6 +22,13 @@ import { createDebounced } from '~/lib/debounce';
 import { createFormErrors } from '~/lib/form';
 import { errorMessage, formatDate, formatDuration, todayIso } from '~/lib/format';
 import { errorId, Field, inputClass, selectClass } from './common';
+import {
+  attachEvidence,
+  PaymentFields,
+  paymentErrorText,
+  paymentRules,
+  readPayment,
+} from './payments';
 
 export type MembershipAction = 'freeze' | 'unfreeze' | 'cancel' | 'change-plan';
 
@@ -93,7 +100,12 @@ function Preview(props: { rows: [string, string][] }) {
   );
 }
 
-function useSubmit(run: () => Promise<unknown>, success: () => string, onDone: () => void) {
+function useSubmit(
+  run: () => Promise<unknown>,
+  success: () => string,
+  onDone: () => void,
+  describeError: (err: unknown) => string = errorMessage,
+) {
   const [busy, setBusy] = createSignal(false);
   const [error, setError] = createSignal<string | null>(null);
   const submit = async () => {
@@ -104,7 +116,7 @@ function useSubmit(run: () => Promise<unknown>, success: () => string, onDone: (
       toast.success(success());
       onDone();
     } catch (err) {
-      setError(errorMessage(err));
+      setError(describeError(err));
     } finally {
       setBusy(false);
     }
@@ -235,15 +247,30 @@ function ChangePlanForm(props: Props) {
   const v = createFormErrors({
     planId: [(x) => (x ? null : 'Pick a plan.')],
     startsAt: [(x) => (x ? null : 'Pick a start date.')],
+    ...paymentRules,
   });
+  const [file, setFile] = createSignal<File | null>(null);
+  let formEl!: HTMLFormElement;
+  const picked = () => plans().find((p) => p.id === planId()) ?? null;
   const { busy, error, submit } = useSubmit(
-    () => changePlan(props.membership.id, planId(), startsAt()),
-    () => 'Plan changed',
+    async () => {
+      const res = await changePlan(
+        props.membership.id,
+        planId(),
+        startsAt(),
+        false,
+        readPayment(formEl),
+      );
+      await attachEvidence(res.paymentId, file());
+    },
+    () => 'Plan changed and payment recorded',
     () => props.onDone(),
+    paymentErrorText,
   );
   return (
     <form
-      class="grid gap-4"
+      ref={formEl}
+      class="grid max-h-[85dvh] gap-4 overflow-y-auto"
       {...v.formProps}
       onSubmit={(e) => {
         e.preventDefault();
@@ -317,6 +344,16 @@ function ChangePlanForm(props: Props) {
           </Loading>
         )}
       </Show>
+      <h3 class="pt-2 text-sm font-semibold">Payment for the new plan</h3>
+      <Loading>
+        <PaymentFields
+          form={v}
+          amount={picked() ? { minor: picked()!.priceMinor, currency: picked()!.currency } : null}
+          file={file()}
+          onFile={setFile}
+          idPrefix="change"
+        />
+      </Loading>
       <Footer busy={busy()} error={error()} label="Change plan" onClose={props.onClose} />
     </form>
   );

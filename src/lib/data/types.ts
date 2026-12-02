@@ -42,6 +42,45 @@ export type Membership = {
   createdAt: string;
   durationValue?: number;
   durationUnit?: DurationUnit;
+  paymentId?: string | null;
+};
+
+export type PaymentMethod = 'cash' | 'transfer' | 'pos';
+
+export type Payment = {
+  id: string;
+  membershipId: string;
+  member: { id: string; name: string; memberNo: string | null };
+  planName: string;
+  amountMinor: number;
+  currency: string;
+  method: PaymentMethod;
+  paidOn: string;
+  reference: string | null;
+  note: string | null;
+  evidence: { url: string; contentType: string } | null;
+  recordedBy: { id: string; name: string };
+  recordedAt: string;
+  voided: { at: string; by: { id: string; name: string }; reason: string } | null;
+};
+
+export type PaymentInput = {
+  method: PaymentMethod;
+  paidOn?: string;
+  reference?: string;
+  note?: string;
+};
+
+export type PaymentPage = {
+  items: Payment[];
+  page: number;
+  pageSize: number;
+  total: number;
+  totals: {
+    count: number;
+    amountMinor: number;
+    byMethod: { method: PaymentMethod; count: number; amountMinor: number }[];
+  };
 };
 
 export type ManualReason = 'no_signal' | 'phone_unavailable' | 'app_problem' | 'other';
@@ -91,6 +130,7 @@ export type Member = {
   memberships: Membership[];
   checkIns: MemberCheckIn[];
   stats: MemberStats;
+  payments?: Payment[];
 };
 
 export type MemberListItem = {

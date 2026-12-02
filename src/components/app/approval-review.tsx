@@ -1,4 +1,4 @@
-import { createMemo, createSignal, For, Loading, Show } from 'solid-js';
+import { createMemo, createSignal, For, Loading, refresh, Show } from 'solid-js';
 import { toast } from 'solid-sonner';
 import {
   EmptyState,
@@ -24,6 +24,7 @@ import type { Member, Plan } from '~/lib/data/types';
 import { createDebounced } from '~/lib/debounce';
 import { errorMessage, formatDate, formatDateTime, formatDuration, todayIso } from '~/lib/format';
 import { createFormErrors } from '~/lib/form';
+import { PaidSummary, paymentErrorText, RecordPaymentForm } from './payments';
 
 /** Review one plan request: contact details, confirm or change the plan, set the start, approve or reject. */
 export function ApprovalReview(props: { memberId: string; plans: Plan[]; onDone: () => void }) {
@@ -40,14 +41,39 @@ export function ApprovalReview(props: { memberId: string; plans: Plan[]; onDone:
         when={member().status === 'pending' && member().currentMembership}
         fallback={<EmptyState title="Nothing to review" body="This request was already handled." />}
       >
-        <ReviewForm member={member()} plans={props.plans} onDone={props.onDone} />
+        <ReviewForm
+          member={member()}
+          plans={props.plans}
+          onDone={props.onDone}
+          onPaid={() => refresh(member)}
+        />
       </Show>
     </Loading>
   );
 }
 
-function ReviewForm(props: { member: Member; plans: Plan[]; onDone: () => void }) {
+function ReviewForm(props: {
+  member: Member;
+  plans: Plan[];
+  onDone: () => void;
+  onPaid: () => void;
+}) {
   const ms = () => props.member.currentMembership!;
+  const payment = () =>
+    ms().paymentId ? (props.member.payments?.find((p) => p.id === ms().paymentId) ?? null) : null;
+  const paid = () => !!ms().paymentId;
+  const requestedPrice = () => {
+    if (ms().priceMinor != null && ms().currency)
+      return { minor: ms().priceMinor!, currency: ms().currency! };
+    const plan = props.plans.find((p) => p.id === ms().planId);
+    return plan ? { minor: plan.priceMinor, currency: plan.currency } : null;
+  };
+  const pickedPlan = () => props.plans.find((p) => p.id === planId()) ?? null;
+  const priceMismatch = () => {
+    const pay = payment();
+    const plan = pickedPlan();
+    return !!pay && !!plan && plan.priceMinor !== pay.amountMinor;
+  };
   const [planId, setPlanId] = createSignal(() => ms().planId);
   const [startsAt, setStartsAt] = createSignal(todayIso());
   const [busy, setBusy] = createSignal(false);
@@ -71,7 +97,8 @@ function ReviewForm(props: { member: Member; plans: Plan[]; onDone: () => void }
       toast.success(`${props.member.firstName} approved`);
       props.onDone();
     } catch (err) {
-      toast.error(errorMessage(err));
+      toast.error(paymentErrorText(err));
+      if ((err as { body?: { code?: unknown } })?.body?.code === 'payment_required') props.onPaid();
     } finally {
       setBusy(false);
     }
@@ -120,6 +147,29 @@ function ReviewForm(props: { member: Member; plans: Plan[]; onDone: () => void }
           </dd>
         </div>
       </dl>
+      <section class="mt-5" aria-labelledby="review-payment">
+        <h3 id="review-payment" class="mb-3 text-sm font-semibold">
+          Payment
+        </h3>
+        <Show
+          when={payment()}
+          fallback={
+            <Show
+              when={!paid()}
+              fallback={<p class="text-sm text-muted-foreground">Payment recorded.</p>}
+            >
+              <RecordPaymentForm
+                membershipId={ms().id}
+                amount={requestedPrice()}
+                onRecorded={() => props.onPaid()}
+                idPrefix="review-pay"
+              />
+            </Show>
+          }
+        >
+          {(p) => <PaidSummary payment={p()} />}
+        </Show>
+      </section>
       <form
         class="mt-5 grid gap-4"
         {...v.formProps}
@@ -188,10 +238,23 @@ function ReviewForm(props: { member: Member; plans: Plan[]; onDone: () => void }
           >
             Reject
           </Button>
-          <Button type="submit" class="h-12 flex-1 rounded-full" loading={busy()}>
+          <Button
+            type="submit"
+            class="h-12 flex-1 rounded-full"
+            disabled={!paid() || priceMismatch()}
+            loading={busy()}
+            aria-describedby="approve-help"
+          >
             Approve
           </Button>
         </div>
+        <Show when={!paid() || priceMismatch()}>
+          <p id="approve-help" class="text-sm text-muted-foreground">
+            {!paid()
+              ? 'Record the payment to approve.'
+              : 'The payment was for a different price. Void it on the member’s page, then record it again for this plan.'}
+          </p>
+        </Show>
       </form>
       <RejectDialog
         open={rejecting()}

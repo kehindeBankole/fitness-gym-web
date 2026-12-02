@@ -12,6 +12,10 @@ import type {
   MemberListItem,
   Note,
   Page,
+  Payment,
+  PaymentInput,
+  PaymentMethod,
+  PaymentPage,
   Plan,
   PlanInput,
   StaffMember,
@@ -210,15 +214,47 @@ export function changePlan(
   id: string,
   planId: string,
   startsAt: string,
-  dryRun?: false,
-): Promise<unknown>;
+  dryRun: false,
+  payment: PaymentInput,
+): Promise<{ paymentId: string }>;
 export function changePlan(
   id: string,
   planId: string,
   startsAt: string,
   dryRun = false,
+  payment?: PaymentInput,
 ): Promise<unknown> {
-  return api(`/memberships/${id}/change-plan${dry(dryRun)}`, json({ planId, startsAt }));
+  return api(
+    `/memberships/${id}/change-plan${dry(dryRun)}`,
+    json(dryRun ? { planId, startsAt } : { planId, startsAt, payment: compact(payment ?? {}) }),
+  );
+}
+
+export const recordPayment = (membershipId: string, input: PaymentInput) =>
+  api<Payment>(`/memberships/${membershipId}/payment`, json(compact(input)));
+
+export function uploadPaymentEvidence(paymentId: string, file: File) {
+  const body = new FormData();
+  body.append('evidence', file);
+  return api<Payment>(`/payments/${paymentId}/evidence`, { method: 'POST', body });
+}
+
+export const getPayment = (id: string) => api<Payment>(`/payments/${id}`);
+
+export const voidPayment = (id: string, reason: string) =>
+  api<Payment>(`/payments/${id}/void`, json({ reason }));
+
+export function listPayments(q: {
+  from?: string;
+  to?: string;
+  method?: PaymentMethod;
+  memberId?: string;
+  page?: number;
+  pageSize?: number;
+}) {
+  const params = new URLSearchParams();
+  for (const [k, v] of Object.entries(q)) if (v != null && v !== '') params.set(k, String(v));
+  return api<PaymentPage>(`/payments?${params}`);
 }
 
 export const getGym = () => api<Gym>('/gym');

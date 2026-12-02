@@ -13,12 +13,21 @@ import {
   BackButton,
 } from '~/components/app/common';
 import { MembershipDialogs, type MembershipAction } from '~/components/app/membership-dialogs';
+import { PaymentItem, RecordPaymentForm } from '~/components/app/payments';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '~/components/ui/dialog';
 import { Icon } from '~/components/icons';
 import { Button } from '~/components/ui/button';
 import { PHOTO_ACCEPT, photoErrorText } from '~/components/app/photo-picker';
 import { ApiError } from '~/lib/api';
 import { parentHref } from '~/lib/back';
-import { addNote, getMember, listNotes, uploadMemberPhoto } from '~/lib/data';
+import { addNote, getMember, listNotes, listPlans, uploadMemberPhoto } from '~/lib/data';
+import type { Plan } from '~/lib/data/types';
 import { errorMessage, formatDate, formatDateTime, formatMoney } from '~/lib/format';
 import { pageTitle } from '~/lib/gym';
 import { me } from '~/lib/session';
@@ -30,6 +39,12 @@ export default function MemberDetailPage() {
   const [action, setAction] = createSignal<MembershipAction | null>(null);
   const [note, setNote] = createSignal('');
   const [savingNote, setSavingNote] = createSignal(false);
+  const [recording, setRecording] = createSignal(false);
+  const plans = createMemo(() => (recording() ? listPlans(true) : Promise.resolve([] as Plan[])));
+  const planPrice = (planId: string) => {
+    const p = plans().find((x) => x.id === planId);
+    return p ? { minor: p.priceMinor, currency: p.currency } : null;
+  };
   const isAdmin = () => me()?.user.role === 'admin';
 
   async function changePhoto(file: File) {
@@ -123,6 +138,58 @@ export default function MemberDetailPage() {
                       · Paused until {formatDate(ms().frozenUntil)}
                     </Show>
                   </p>
+                  <Show when={['pending', 'active', 'frozen'].includes(ms().status)}>
+                    <div class="mt-4 flex flex-wrap items-center gap-3">
+                      <Show
+                        when={ms().paymentId}
+                        fallback={
+                          <>
+                            <span class="inline-flex items-center gap-1.5 rounded-full bg-warning/20 px-3 py-1 text-sm font-medium text-on-warning">
+                              <Icon name="banknote" class="size-4" /> Not paid
+                            </span>
+                            <Button
+                              class="h-11 gap-2 rounded-full px-5"
+                              onClick={() => setRecording(true)}
+                            >
+                              Record payment
+                            </Button>
+                          </>
+                        }
+                      >
+                        <span class="inline-flex items-center gap-1.5 rounded-full bg-success/10 px-3 py-1 text-sm font-medium text-success">
+                          <Icon name="checkCircle" class="size-4" /> Paid
+                        </span>
+                      </Show>
+                    </div>
+                  </Show>
+                  <Dialog open={recording()} onOpenChange={setRecording}>
+                    <DialogContent class="max-h-[90dvh] overflow-y-auto">
+                      <DialogHeader>
+                        <DialogTitle>Record payment</DialogTitle>
+                        <DialogDescription>
+                          {ms().planName} for {detail().firstName}. One payment covers the whole
+                          period.
+                        </DialogDescription>
+                      </DialogHeader>
+                      <Show when={recording()}>
+                        <Loading fallback={<LoadingBlock />}>
+                          <RecordPaymentForm
+                            membershipId={ms().id}
+                            amount={
+                              ms().priceMinor != null && ms().currency
+                                ? { minor: ms().priceMinor!, currency: ms().currency! }
+                                : planPrice(ms().planId)
+                            }
+                            onCancel={() => setRecording(false)}
+                            onRecorded={() => {
+                              setRecording(false);
+                              refresh(detail);
+                            }}
+                          />
+                        </Loading>
+                      </Show>
+                    </DialogContent>
+                  </Dialog>
                   <Show when={isAdmin()}>
                     <div class="mt-5 flex flex-wrap gap-2">
                       <Show when={ms().status === 'pending'}>
@@ -178,6 +245,25 @@ export default function MemberDetailPage() {
                 </Panel>
               )}
             </Show>
+
+            <Panel title="Payments">
+              <Show
+                when={detail().payments?.length}
+                fallback={<EmptyState title="No payments recorded" />}
+              >
+                <ul class="divide-y divide-border">
+                  <For each={detail().payments}>
+                    {(p) => (
+                      <PaymentItem
+                        payment={p}
+                        canVoid={isAdmin()}
+                        onChanged={() => refresh(detail)}
+                      />
+                    )}
+                  </For>
+                </ul>
+              </Show>
+            </Panel>
 
             <Panel title="Recent check-ins">
               <Show

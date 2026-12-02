@@ -23,6 +23,7 @@ const nav: NavItem[] = [
   { href: '/admin/walk-in', label: 'Walk-in', icon: 'userPlus', roles: ['staff', 'admin'] },
   { href: '/admin/members', label: 'Members', icon: 'users', roles: ['staff', 'admin'] },
   { href: '/admin/approvals', label: 'Approvals', icon: 'checkCircle', roles: ['admin'] },
+  { href: '/admin/payments', label: 'Payments', icon: 'banknote', roles: ['staff', 'admin'] },
   { href: '/admin/plans', label: 'Plans', icon: 'tag', roles: ['admin'] },
   { href: '/admin/door-code', label: 'Door code', icon: 'qr', roles: ['admin'] },
   { href: '/admin/staff', label: 'Staff', icon: 'shield', roles: ['admin'] },

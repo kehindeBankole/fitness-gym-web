@@ -11,6 +11,7 @@ const items: { href: string; label: string; icon: IconName; roles: Role[] }[] = 
   { href: '/admin/members', label: 'Members', icon: 'users', roles: ['staff'] },
   { href: '/admin/today', label: 'Check-ins', icon: 'list', roles: ['admin'] },
   { href: '/admin/walk-in', label: 'Walk-in', icon: 'userPlus', roles: ['admin'] },
+  { href: '/admin/payments', label: 'Payments', icon: 'banknote', roles: ['staff', 'admin'] },
   { href: '/admin/plans', label: 'Plans', icon: 'tag', roles: ['admin'] },
   { href: '/admin/announcements', label: 'Announcements', icon: 'megaphone', roles: ['admin'] },
   { href: '/admin/door-code', label: 'Door code', icon: 'qr', roles: ['admin'] },
