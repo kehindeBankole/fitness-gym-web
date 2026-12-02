@@ -11,7 +11,16 @@ const NO_PICTURE = "The camera didn't start. Try again, or scan the door QR with
 type QrScannerProps = { onCode: (code: string) => void; onClose: () => void };
 
 export function QrScanner(props: QrScannerProps) {
-  let video!: HTMLVideoElement;
+  let host!: HTMLDivElement;
+  // Built with createElement: on iOS 26+ a <video> cloned from a <template> (how Solid renders
+  // JSX) plays but never paints, so the camera shows black.
+  const video = document.createElement('video');
+  video.className = 'block h-full w-full object-cover';
+  video.autoplay = true;
+  video.muted = true;
+  video.playsInline = true;
+  video.setAttribute('playsinline', '');
+  video.setAttribute('aria-label', 'Camera view for scanning the door QR code');
   const [error, setError] = createSignal<string | null>(null);
   let stopCurrent = () => {};
 
@@ -65,8 +74,12 @@ export function QrScanner(props: QrScannerProps) {
   }
 
   onSettled(() => {
+    host.append(video);
     start();
-    return () => stopCurrent();
+    return () => {
+      stopCurrent();
+      video.remove();
+    };
   });
 
   return (
@@ -83,16 +96,7 @@ export function QrScanner(props: QrScannerProps) {
           <Icon name="x" class="size-6" />
         </Button>
       </div>
-      <div class="min-h-0 flex-1 overflow-hidden bg-black">
-        <video
-          ref={video}
-          class="block h-full w-full object-cover"
-          autoplay
-          muted
-          playsinline
-          aria-label="Camera view for scanning the door QR code"
-        />
-      </div>
+      <div ref={host} class="min-h-0 flex-1 overflow-hidden bg-black" />
       <div class="px-6 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-center">
         <Show
           when={error()}
