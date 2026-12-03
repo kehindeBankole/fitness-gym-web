@@ -11,14 +11,16 @@ import { errorMessage } from '~/lib/format';
 import { pageTitle } from '~/lib/gym';
 import { rememberOneTimePassword } from '~/lib/first-login';
 import { homeFor, loadMe, me } from '~/lib/session';
-import { ADMIN_URL, MEMBER_URL, roleServed, SURFACE } from '~/lib/surface';
+import { MEMBER_URL, roleServed, SURFACE } from '~/lib/surface';
+
+const BAD_LOGIN = 'Email or password is wrong. Try again or reset your password.';
 
 export default function Login() {
   const navigate = useNavigate();
   const [params] = useSearchParams<{ next: string; email: string }>();
   const [error, setError] = createSignal<string | null>(null);
   const [busy, setBusy] = createSignal(false);
-  const [wrongSite, setWrongSite] = createSignal<'member' | 'staff' | null>(null);
+  const [wrongSite, setWrongSite] = createSignal(false);
   const f = createFormErrors({
     email: [required('email'), email],
     password: [required('password')],
@@ -29,6 +31,7 @@ export default function Login() {
     const data = new FormData(form);
     setBusy(true);
     setError(null);
+    setWrongSite(false);
     try {
       const typed = String(data.get('password'));
       await login(String(data.get('email')).trim(), typed);
@@ -37,7 +40,8 @@ export default function Login() {
       if (role && !roleServed(role)) {
         await logout().catch(() => undefined);
         await loadMe();
-        return setWrongSite(role === 'member' ? 'member' : 'staff');
+        if (role === 'member') return setWrongSite(true);
+        return f.fail(form, { email: ' ', password: BAD_LOGIN });
       }
       if (me()?.user.mustChangePassword) {
         rememberOneTimePassword(typed);
@@ -52,7 +56,7 @@ export default function Login() {
         // invalid_credentials: never say which field is wrong
         f.fail(form, {
           email: ' ',
-          password: 'Email or password is wrong. Try again or reset your password.',
+          password: BAD_LOGIN,
         });
       } else if (err instanceof ApiError && err.status === 429) {
         setError('Too many tries. Wait a minute, then try again.');
@@ -107,24 +111,20 @@ export default function Login() {
           Forgot password?
         </a>
         <Show when={wrongSite()}>
-          {(who) => (
-            <p role="alert" class="rounded-input bg-info/10 px-3.5 py-3 text-sm">
-              {who() === 'member'
-                ? 'Members use the member app'
-                : 'Staff and admins use the staff dashboard'}
-              <Show when={who() === 'member' ? MEMBER_URL : ADMIN_URL}>
-                {(url) => (
-                  <>
-                    {': '}
-                    <a href={url()} class="font-semibold underline underline-offset-4">
-                      {new URL(url()).host}
-                    </a>
-                  </>
-                )}
-              </Show>
-              .
-            </p>
-          )}
+          <p role="alert" class="rounded-input bg-info/10 px-3.5 py-3 text-sm">
+            Members use the member app
+            <Show when={MEMBER_URL}>
+              {(url) => (
+                <>
+                  {': '}
+                  <a href={url()} class="font-semibold underline underline-offset-4">
+                    {new URL(url()).host}
+                  </a>
+                </>
+              )}
+            </Show>
+            .
+          </p>
         </Show>
         <Show when={error()}>
           <p role="alert" class="rounded-input bg-danger/10 px-3.5 py-3 text-sm text-danger">

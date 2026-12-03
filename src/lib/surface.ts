@@ -5,7 +5,6 @@ export type Surface = 'member' | 'admin' | 'all';
 export const SURFACE: Surface = (import.meta.env.VITE_SURFACE as Surface | undefined) ?? 'all';
 
 export const MEMBER_URL = import.meta.env.VITE_MEMBER_URL ?? '';
-export const ADMIN_URL = import.meta.env.VITE_ADMIN_URL ?? '';
 
 const excluded: Record<Surface, string[]> = {
   member: ['/admin'],
