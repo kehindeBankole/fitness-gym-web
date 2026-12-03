@@ -1,6 +1,7 @@
 import { Title } from '@solidjs/meta';
 import { useSearchParams } from '@solidjs/router';
 import {
+  createDeferred,
   createEffect,
   createMemo,
   createSignal,
@@ -100,7 +101,7 @@ export default function MembersList() {
     (value) => setParams({ q: value || undefined }, { replace: true }),
   );
   const [page, setPage] = createSignal(1);
-  const data = createMemo(() => listMembers(q(), status(), page(), PAGE_SIZE));
+  const data = createDeferred(() => listMembers(q(), status(), page(), PAGE_SIZE));
   const counts = createMemo(() => statusCounts());
   const [moreAnchor, setMoreAnchor] = createSignal<HTMLElement | null>(null);
   const [wide, setWide] = createSignal(window.matchMedia('(min-width: 768px)').matches);

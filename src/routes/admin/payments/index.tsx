@@ -1,6 +1,6 @@
 import { Title } from '@solidjs/meta';
 import { useSearchParams } from '@solidjs/router';
-import { createMemo, For, isPending, Loading, refresh, Show } from 'solid-js';
+import { createDeferred, For, isPending, Loading, refresh, Show } from 'solid-js';
 import {
   EmptyState,
   Field,
@@ -38,7 +38,7 @@ export default function Payments() {
     METHODS.some((m) => m.value === params.method) ? (params.method as PaymentMethod) : 'all';
   const page = () => Math.max(1, Number(params.page) || 1);
 
-  const data = createMemo(() =>
+  const data = createDeferred(() =>
     listPayments({
       from: from(),
       to: to(),

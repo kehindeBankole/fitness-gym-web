@@ -1,6 +1,6 @@
 import { Title } from '@solidjs/meta';
 import { RoleGuard } from '~/components/app/role-guard';
-import { createMemo, createSignal, For, Loading, refresh, Show } from 'solid-js';
+import { createDeferred, createSignal, For, Loading, refresh, Show } from 'solid-js';
 import { toast } from 'solid-sonner';
 import { EmptyState, LoadingBlock, PageHeader } from '~/components/app/common';
 import { PlanForm } from '~/components/app/plan-form';
@@ -15,7 +15,7 @@ import { cn } from '~/lib/utils';
 
 function PlansPage() {
   const [showArchived, setShowArchived] = createSignal(false);
-  const plans = createMemo(() => listPlans(showArchived()));
+  const plans = createDeferred(() => listPlans(showArchived()));
   const [editing, setEditing] = createSignal<Plan | null>(null);
   const [sheetOpen, setSheetOpen] = createSignal(false);
   const [dirty, setDirty] = createSignal(false);
