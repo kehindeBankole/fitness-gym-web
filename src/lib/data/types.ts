@@ -47,6 +47,18 @@ export type Membership = {
 
 export type PaymentMethod = 'cash' | 'transfer' | 'pos';
 
+export type MyPayment = {
+  id: string;
+  membershipId: string;
+  amountMinor: number;
+  currency: string;
+  method: PaymentMethod;
+  paidOn: string;
+  reference: string | null;
+  planName: string;
+  voided: boolean;
+};
+
 export type Payment = {
   id: string;
   membershipId: string;

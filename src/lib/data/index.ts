@@ -1,6 +1,7 @@
 import { api, apiBlob, getToken, json, patch, setToken } from '~/lib/api';
 import type { CheckInResponse } from '~/lib/check-in/types';
 import type {
+  MyPayment,
   Announcement,
   CancelReason,
   CheckInItem,
@@ -107,6 +108,8 @@ export const myCheckIns = (page = 1, pageSize = 30) =>
       stats: { visitsThisMonth: number; totalVisits: number };
     }
   >(`/me/check-ins${qs({ page, pageSize })}`);
+
+export const listMyPayments = () => api<MyPayment[]>('/me/payments');
 
 export const ACCOUNT_DATA_ROUTES_READY = false;
 

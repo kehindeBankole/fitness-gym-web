@@ -89,6 +89,16 @@ export default function Profile() {
             <ul class="-mx-5 divide-y divide-border border-y border-border">
               <li>
                 <a
+                  href="/app/payments"
+                  class="flex h-14 items-center gap-3 px-5 font-medium hover:bg-secondary/40"
+                >
+                  <Icon name="receipt" class="size-5 text-muted-foreground" />
+                  <span class="flex-1">Payments</span>
+                  <Icon name="chevronRight" class="size-5 text-muted-foreground" />
+                </a>
+              </li>
+              <li>
+                <a
                   href="/app/password"
                   class="flex h-14 items-center gap-3 px-5 font-medium hover:bg-secondary/40"
                 >
