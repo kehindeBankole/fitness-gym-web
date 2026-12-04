@@ -249,6 +249,7 @@ export function listPayments(q: {
   to?: string;
   method?: PaymentMethod;
   memberId?: string;
+  q?: string;
   page?: number;
   pageSize?: number;
 }) {

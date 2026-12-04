@@ -41,9 +41,30 @@ export const statusLabel: Record<MemberStatus, string> = {
   rejected: 'Not approved',
 };
 
-export const todayIso = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const isoDate = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+export const todayIso = () => isoDate(new Date());
+
+/** The date `months` months before `now`, clamped to shorter months (31 Mar minus 1 is 28 Feb). */
+export const monthsAgoIso = (months: number, now = new Date()) => {
+  const d = new Date(now.getFullYear(), now.getMonth() - months, 1);
+  const lastDay = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+  d.setDate(Math.min(now.getDate(), lastDay));
+  return isoDate(d);
+};
+
+/** "4 Sep – 4 Dec", with years only when the range isn't all in the current year. */
+export const formatRange = (from: string, to: string) => {
+  const year = String(new Date().getFullYear());
+  const sameYear = from.startsWith(year) && to.startsWith(year);
+  const fmt = (iso: string) =>
+    new Date(`${iso}T00:00:00`).toLocaleDateString(LOCALE, {
+      day: 'numeric',
+      month: 'short',
+      ...(sameYear ? {} : { year: 'numeric' }),
+    });
+  return from === to ? fmt(from) : `${fmt(from)} – ${fmt(to)}`;
 };
 
 export const initials = (first: string, last: string) =>
