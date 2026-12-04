@@ -18,7 +18,7 @@ export default function MemberLayout(props: ParentProps) {
     const path = location.pathname;
     if (href === '/app') return path === '/app' || path === '/app/' || path.startsWith('/app/plan');
     if (href === '/app/profile')
-      return path.startsWith('/app/profile') || path.startsWith('/app/password');
+      return ['/app/profile', '/app/password', '/app/payments'].some((p) => path.startsWith(p));
     return path.startsWith(href);
   };
   const fullScreen = () => location.pathname.startsWith('/app/check-in');
